@@ -37,6 +37,17 @@ function drawCanvasPill(c, text, x, y, textColor = '#ffffff', borderColor = '#33
   });
 }
 
+function formatCompactMobileLabel(text) {
+  return String(text || '')
+    .replace(/\s*\((Enter\/F|Enter|F)\)/g, '')
+    .replace('[장비 제작/교환] ', '🔨 ')
+    .replace('[워프/잡화 상점] ', '🛒 ')
+    .replace('[퀘스트 수락] ', '❗ ')
+    .replace('[퀘스트 완료] ', '✅ ')
+    .replace('[선박 항해] ', '⛵ ')
+    .trim();
+}
+
 function syncDomLabelsToScreen() {
   const layer = document.getElementById('canvasDomLabels');
   if (!layer) return;
@@ -46,12 +57,20 @@ function syncDomLabelsToScreen() {
   layer.style.width = `${canvas.clientWidth}px`;
   layer.style.height = `${canvas.clientHeight}px`;
 
-  layer.innerHTML = frameDomBadges.map(b => `
-    <div style="left:${b.xPct.toFixed(2)}%; top:${b.yPct.toFixed(2)}%; transform:translate(-50%, -50%); color:${b.textColor}; border-color:${b.borderColor}; background-color:#05070e;"
-         class="absolute px-2 py-0.5 rounded-md border text-[11px] sm:text-xs font-extrabold tracking-tight leading-none whitespace-nowrap shadow-md">
-      ${b.text}
+  const isCompact = window.innerWidth < 1024 || canvas.clientWidth < 560;
+  layer.innerHTML = frameDomBadges.map(b => {
+    const labelText = isCompact ? formatCompactMobileLabel(b.text) : b.text;
+    const cls = isCompact
+      ? 'absolute px-1 py-[1px] rounded border text-[7.5px] font-bold tracking-tight leading-none whitespace-nowrap shadow'
+      : 'absolute px-2 py-0.5 rounded-md border text-xs font-extrabold tracking-tight leading-none whitespace-nowrap shadow-md';
+    const bg = isCompact ? 'rgba(5, 7, 14, 0.72)' : 'rgba(5, 7, 14, 0.9)';
+    return `
+    <div style="left:${b.xPct.toFixed(2)}%; top:${b.yPct.toFixed(2)}%; transform:translate(-50%, -50%); color:${b.textColor}; border-color:${b.borderColor}; background-color:${bg};"
+         class="${cls}">
+      ${labelText}
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 
@@ -411,6 +430,56 @@ function renderCanvas(nowMs) {
     });
   }
 
+  // [안전지대 전용] 같은 안전지대(isSafeZone)에 접속 중인 다른 플레이어 캐릭터 Y-정렬 렌더링 (읽기 전용)
+  if (z && z.isSafeZone && Array.isArray(state.otherPlayers)) {
+    for (const op of state.otherPlayers) {
+      if (!op || typeof op.x !== 'number' || typeof op.y !== 'number') continue;
+      ySortedDrawables.push({
+        sortY: op.y,
+        draw: () => {
+          const opx = Math.round(op.x), opy = Math.round(op.y);
+          const opClass = (op.charClass === 'knight' || op.charClass === 'mage' || op.charClass === 'ranger') ? op.charClass : 'knight';
+          const opGender = op.gender === 'female' ? 'female' : 'male';
+          const opSpr = getHD64Sprite(opClass, false, opGender);
+
+          ctx.save();
+          ctx.translate(opx, opy);
+          if ((op.dodgeTimer || 0) > 0) {
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 26, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          const opBob = Math.round(Math.sin(op.animTick || 0) * 2.0);
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.beginPath();
+          ctx.ellipse(0, 22, 16, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          if ((op.fx ?? 1) < 0) ctx.scale(-1, 1);
+          ctx.drawImage(opSpr, -38, -40 + opBob, 76, 76);
+          ctx.restore();
+
+          const opMaxHp = Math.max(1, Number(op.maxHp || 240));
+          const opHp = Math.max(0, Math.min(opMaxHp, Number(op.hp ?? opMaxHp)));
+          const opRatio = opHp / opMaxHp;
+          const barW = 50;
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(-barW / 2, -46, barW, 5);
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(-barW / 2 + 1, -45, Math.round((barW - 2) * opRatio), 3);
+          ctx.restore();
+
+          drawCanvasPill(ctx, `👥 Lv.${op.level || 1} ${op.name || '모험가'}`, opx, opy - 58, '#a7f3d0', '#10b981');
+        }
+      });
+    }
+  }
+
   ySortedDrawables.push({
     sortY: p.y,
     draw: () => {
@@ -529,6 +598,14 @@ function renderCanvas(nowMs) {
   ctx.lineWidth = 2;
   ctx.fillRect(mmX, mmY, mmW, mmH);
   ctx.strokeRect(mmX, mmY, mmW, mmH);
+  if (z && z.isSafeZone && Array.isArray(state.otherPlayers)) {
+    ctx.fillStyle = '#34d399';
+    for (const op of state.otherPlayers) {
+      if (op && typeof op.x === 'number' && typeof op.y === 'number') {
+        ctx.fillRect(mmX + (op.x / LOGICAL_W) * mmW - 2, mmY + (op.y / LOGICAL_H) * mmH - 2, 4, 4);
+      }
+    }
+  }
   ctx.fillStyle = '#38bdf8';
   ctx.fillRect(mmX + (p.x / LOGICAL_W) * mmW - 2, mmY + (p.y / LOGICAL_H) * mmH - 2, 5, 5);
   for (const m of state.monsters) {

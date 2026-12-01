@@ -240,14 +240,14 @@ function updateAllUI() {
     const upBtn = document.getElementById(`upBtn_${sk}`);
     if (upBtn) {
       if (isMax) {
-        upBtn.textContent = '✨ MAX 달성';
-        upBtn.className = 'px-3 py-2 rounded-lg bg-slate-800 text-amber-300 border border-amber-500/40 text-xs font-extrabold shrink-0 cursor-not-allowed';
+        upBtn.textContent = '✨ MAX';
+        upBtn.className = 'px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-lg bg-slate-800 text-amber-300 border border-amber-500/40 text-[11px] sm:text-xs font-extrabold shrink-0 whitespace-nowrap cursor-not-allowed';
       } else if (p.sp > 0) {
-        upBtn.textContent = '+ 스킬 강화';
-        upBtn.className = 'px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shrink-0 transition';
+        upBtn.textContent = '+ 강화';
+        upBtn.className = 'px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-extrabold shrink-0 whitespace-nowrap transition';
       } else {
-        upBtn.textContent = '+ 스킬 강화';
-        upBtn.className = 'px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs font-bold shrink-0 transition';
+        upBtn.textContent = '+ 강화';
+        upBtn.className = 'px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 text-[11px] sm:text-xs font-bold shrink-0 whitespace-nowrap transition';
       }
     }
   }
@@ -308,7 +308,7 @@ function renderQuestUI() {
 
   const modalBadge = document.getElementById('modalQuestStatusBadge');
   if (modalBadge) {
-    modalBadge.textContent = `진행 중: ${activeQuests.length}개 | 클리어 완료: ${completedQuests.length}개`;
+    modalBadge.textContent = `진행 ${activeQuests.length} · 완료 ${completedQuests.length}`;
   }
 
   const actCountEl = document.getElementById('activeQuestCountBadge');
@@ -320,7 +320,7 @@ function renderQuestUI() {
   if (compSumEl) {
     const sumExp = completedQuests.reduce((s, qItem) => s + qItem.rewardExp, 0);
     const sumGold = completedQuests.reduce((s, qItem) => s + qItem.rewardGold, 0);
-    compSumEl.textContent = `누적 클리어 보상 (${completedQuests.length}개 완료): +${sumExp} EXP / +${sumGold}G`;
+    compSumEl.textContent = `누적 보상 (${completedQuests.length}개): +${sumExp} EXP / +${sumGold}G`;
   }
 
   // 카테고리 탭(메인 / 서브 / 전체) 하이라이트
@@ -331,8 +331,8 @@ function renderQuestUI() {
     if (btn) {
       const isSel = catMode === catMap[k];
       btn.className = isSel
-        ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold transition shadow'
-        : 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition';
+        ? 'px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] sm:text-xs font-extrabold transition shadow whitespace-nowrap text-center'
+        : 'px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center';
     }
   });
 
@@ -343,8 +343,8 @@ function renderQuestUI() {
     if (tBtn) {
       const activeTab = fMode === tab.toLowerCase();
       tBtn.className = activeTab
-        ? 'px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-extrabold transition shadow'
-        : 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-extrabold transition';
+        ? 'px-1.5 py-1 sm:px-2.5 sm:py-1 rounded-lg bg-sky-600 text-white text-[11px] sm:text-xs font-extrabold transition shadow whitespace-nowrap text-center'
+        : 'px-1.5 py-1 sm:px-2.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center';
     }
   });
 
@@ -531,18 +531,18 @@ function renderInventorySection() {
 
   const tabMeta = [
     { key: 'all',        label: `📋 전체 (${counts.all})` },
-    { key: 'equip',      label: `⚔️ 장비템 (${counts.equip})` },
-    { key: 'consumable', label: `🧪 회복템 (${counts.consumable})` },
-    { key: 'general',    label: `📦 일반 아이템 (${counts.general})` },
-    { key: 'important',  label: `🗝️ 중요 아이템 (${counts.important})` }
+    { key: 'equip',      label: `⚔️ 장비 (${counts.equip})` },
+    { key: 'consumable', label: `🧪 회복 (${counts.consumable})` },
+    { key: 'general',    label: `📦 일반 (${counts.general})` },
+    { key: 'important',  label: `🗝️ 중요 (${counts.important})` }
   ];
   tabMeta.forEach(({ key, label }) => {
     const tBtn = document.getElementById(`invTab_${key}`);
     if (tBtn) {
       tBtn.textContent = label;
       tBtn.className = (curTab === key)
-        ? 'px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold transition shadow'
-        : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition';
+        ? 'px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[10px] sm:text-xs font-extrabold transition shadow whitespace-nowrap text-center'
+        : 'px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold transition whitespace-nowrap text-center';
     }
   });
 
@@ -627,6 +627,13 @@ function useOrEquipInventoryItem(itemId) {
 
   if (item.type === 'quest' || item.type === 'material') {
     addLog(`📜 [${item.type === 'quest' ? '퀘스트 아이템' : '제작/교환 재료'}] ${item.name}: ${item.desc}`);
+    return;
+  }
+  if (typeof isRpiBackendDriving === 'function' && isRpiBackendDriving()) {
+    if (item.type === 'warp') {
+      closeModals();
+    }
+    sendBackendPacket({ type: 'backend_action', cmd: 'use_item', itemId });
     return;
   }
   if (item.type === 'warp') {
@@ -1009,6 +1016,10 @@ function renderShopModal() {
 function buyShopItem(itemId) {
   const tpl = ITEMS[itemId];
   if (!tpl) return;
+  if (typeof isRpiBackendDriving === 'function' && isRpiBackendDriving()) {
+    sendBackendPacket({ type: 'backend_action', cmd: 'buy_item', itemId });
+    return;
+  }
   const price = tpl.price || 100;
   if (state.player.gold < price) {
     addLog(`❗ [골드 부족] [${tpl.name}] 구매에 ${price}G가 필요합니다. (현재 보유: ${state.player.gold}G)`);
@@ -1278,6 +1289,10 @@ function craftOrExchangeItem(recipeId) {
   const recipes = (typeof CRAFT_RECIPES !== 'undefined' && Array.isArray(CRAFT_RECIPES)) ? CRAFT_RECIPES : [];
   const rc = recipes.find(r => r.id === recipeId);
   if (!rc) return;
+  if (typeof isRpiBackendDriving === 'function' && isRpiBackendDriving()) {
+    sendBackendPacket({ type: 'backend_action', cmd: 'craft_item', recipeId });
+    return;
+  }
   const matIdx = state.player.inventory.findIndex(i => i.id === rc.materialItemId);
   const owned = matIdx !== -1 ? state.player.inventory[matIdx].count : 0;
   const matName = ITEMS[rc.materialItemId]?.name || rc.materialItemId;
