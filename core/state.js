@@ -4,9 +4,9 @@ const SLOTS_STORAGE_KEY = 'aetherblade64_char_slots_v1';
 // ============================================================================
 const STORAGE_KEY = 'aetherblade64_rpi4_save_v1';
 
-// 스킬 및 플레이어 최대 레벨 상수 (v2.0: 플레이어 만렙 Lv.30 제한)
+// 스킬 및 플레이어 최대 레벨 상수 (v2.1: 플레이어 만렙 Lv.35 확장)
 const MAX_SKILL_LEVEL = 10;
-const MAX_PLAYER_LEVEL = 30;
+const MAX_PLAYER_LEVEL = (typeof MAX_PLAYER_LEVEL_V21 !== 'undefined') ? MAX_PLAYER_LEVEL_V21 : 35;
 const SKILL_KEYS = ['basic_attack', 'dodge', 'heavy_attack', 'magic_skill', 'special_skill'];
 const SKILL_LABELS = {
   basic_attack: '룬 슬래시',
@@ -23,7 +23,7 @@ function getClampedSkillLevel(lv) {
   return Math.min(MAX_SKILL_LEVEL, Math.floor(n));
 }
 
-// 플레이어 레벨 안전 범위 보정 (1 ~ 30)
+// 플레이어 레벨 안전 범위 보정 (1 ~ 35)
 function getClampedPlayerLevel(lv) {
   const n = Number(lv);
   if (!Number.isFinite(n) || n < 1) return 1;
@@ -90,7 +90,8 @@ const state = {
     attackMotionTimer: 0,
     afterimages: [],
     skills: { basic_attack: 1, dodge: 1, heavy_attack: 1, magic_skill: 1, special_skill: 1 },
-    equipment: { weapon: null, armor: null, accessory: null },
+    statusEffects: {},
+    equipment: { weapon: null, armor: null, accessory: null, title: null },
     inventory: [
       { ...ITEMS.warp_nearest_town, count: 1 },
       { ...ITEMS.potion_hp, count: 3 },
@@ -115,7 +116,7 @@ const state = {
   screenShake: 0,
   hitStopTimer: 0,
   bulletTimeTimer: 0,
-  logs: ['[Mystical Continent v2.0 오프라인 싱글플레이] 푸른 바다를 감싸는 어둠 업데이트가 적용되었습니다!'],
+  logs: ['[Mystical Continent v2.1 오프라인 싱글플레이] 안개 속의 고대 섬 1단계(시스템 기반) 업데이트가 적용되었습니다!'],
   kills: 0,
   bossDefeated: false,
   gameOver: false,
@@ -178,7 +179,7 @@ function getActiveSetStatus(equipment = state.player.equipment) {
   };
 }
 
-// 착용 장비·세트 효과·고유 효과를 모두 반영한 최종 전투 능력치 계산
+// 착용 장비·칭호·세트 효과·고유 효과·속성·상태이상을 모두 반영한 최종 전투 능력치 계산
 function getDerivedStats() {
   const p = state.player;
   const eqs = Object.values(p.equipment || {}).filter(Boolean).map(e => {
@@ -188,13 +189,26 @@ function getDerivedStats() {
   const setStatus = getActiveSetStatus(p.equipment);
 
   const maxHp = p.baseHp + eqs.reduce((s, e) => s + (e.hp || 0), 0);
-  const maxMp = p.baseMp + (p.level - 1) * 15;
+  let maxMp = p.baseMp + (p.level - 1) * 15 + eqs.reduce((s, e) => s + (e.mp || 0), 0);
   let atk = p.baseAtk + eqs.reduce((s, e) => s + (e.atk || 0), 0);
   let def = p.baseDef + eqs.reduce((s, e) => s + (e.def || 0), 0);
   let spd = p.baseSpd + eqs.reduce((s, e) => s + (e.spd || 0), 0);
-  const crit = Math.min(0.85, p.baseCrit + eqs.reduce((s, e) => s + (e.crit || 0), 0));
+  let crit = Math.min(0.85, p.baseCrit + eqs.reduce((s, e) => s + (e.crit || 0), 0));
 
-  // [바이킹 3세트 효과] 방어력 30% 감소, 공격력 20% 증가, 공격 모션 도중 경직 무시
+  // 속성 추가 데미지 스탯 합산 (물/불/풀/강/독)
+  const elementBonusDmg = (typeof createEmptyElementBonus === 'function')
+    ? createEmptyElementBonus()
+    : { water: 0, fire: 0, grass: 0, steel: 0, poison: 0 };
+  eqs.forEach(e => {
+    if (e && e.elementBonusDmg && typeof e.elementBonusDmg === 'object') {
+      Object.keys(elementBonusDmg).forEach(elKey => {
+        const val = Number(e.elementBonusDmg[elKey] || 0);
+        if (Number.isFinite(val) && val > 0) elementBonusDmg[elKey] += val;
+      });
+    }
+  });
+
+  // [바이킹 3세트 효과] 방어력 30% 감소, 공격력 20% 증가, 일반 공격 강 속성 부여, 공격 모션 도중 경직 무시
   if (setStatus.viking3Set) {
     atk = Math.round(atk * 1.20);
     def = Math.max(0, Math.round(def * 0.70));
@@ -207,6 +221,32 @@ function getDerivedStats() {
     spd = Math.round(spd * (1 + erikSpdBonusPct));
   }
 
+  // 일반 공격 부여 속성 판정: 해왕의 검(물) > 무기 고유 attackElement > 바이킹 3세트(강) > 무속성
+  const weaponObj = p.equipment && p.equipment.weapon
+    ? { ...((typeof ITEMS !== 'undefined' && ITEMS[p.equipment.weapon.id]) || {}), ...p.equipment.weapon }
+    : null;
+  let basicAttackElement = 'none';
+  if (setStatus.hasSeaKingSword || (weaponObj && weaponObj.attackElement)) {
+    basicAttackElement = (weaponObj && weaponObj.attackElement) || 'water';
+  } else if (setStatus.viking3Set) {
+    basicAttackElement = 'steel';
+  }
+  const playerElement = 'none';
+
+  // 상태이상 적용 전 원래 공격력 보관 (녹광 2초 도트 데미지 기준)
+  const originalAtk = atk;
+
+  // [상태이상: 녹광(Verdant Glow)] 체력 제외 모든 스탯 5% 감소
+  const verdantGlowActive = (typeof hasVerdantGlow === 'function') ? hasVerdantGlow(p) : false;
+  const stunnedActive = (typeof isEntityStunned === 'function') ? isEntityStunned(p) : false;
+  if (verdantGlowActive) {
+    maxMp = Math.max(1, Math.round(maxMp * 0.95));
+    atk = Math.max(1, Math.round(atk * 0.95));
+    def = Math.max(0, Math.round(def * 0.95));
+    spd = Math.max(20, Math.round(spd * 0.95));
+    crit = Math.max(0, +(crit * 0.95).toFixed(4));
+  }
+
   // [해왕의 검 고유 효과] 몬스터 처치 시 경험치·골드 획득량 20% 증가
   const expGoldBonusMult = setStatus.hasSeaKingSword ? 1.20 : 1.0;
 
@@ -214,11 +254,17 @@ function getDerivedStats() {
     maxHp,
     maxMp,
     atk,
+    originalAtk,
     def,
     spd,
     crit,
     erikSpdBonusPct,
     expGoldBonusMult,
+    elementBonusDmg,
+    basicAttackElement,
+    playerElement,
+    stunned: stunnedActive,
+    verdantGlow: verdantGlowActive,
     ...setStatus
   };
 }

@@ -21,12 +21,15 @@ function changePlayerClassPreservingProgress(clsKey) {
   state.selectedClass = clsKey;
   const p = state.player;
   const lv = p.level;
-  p.baseHp = c.hp + (lv - 1) * 34;
-  p.baseMp = c.mp;
-  p.baseAtk = c.atk + (lv - 1) * 7;
-  p.baseDef = c.def + (lv - 1) * 3;
-  p.baseSpd = c.spd;
-  p.baseCrit = c.crit;
+  const cumBase = (typeof getCumulativeBaseStatsForLevel === 'function')
+    ? getCumulativeBaseStatsForLevel(c, lv)
+    : { hp: c.hp + (lv - 1) * 34, mp: c.mp, atk: c.atk + (lv - 1) * 7, def: c.def + (lv - 1) * 3, spd: c.spd, crit: c.crit };
+  p.baseHp = cumBase.hp;
+  p.baseMp = cumBase.mp;
+  p.baseAtk = cumBase.atk;
+  p.baseDef = cumBase.def;
+  p.baseSpd = cumBase.spd;
+  p.baseCrit = cumBase.crit;
   const derived = getDerivedStats();
   p.hp = derived.maxHp;
   p.mp = derived.maxMp;
@@ -67,7 +70,8 @@ function resetAllProgressToNewGame(clsKey, skipAutoSave = false) {
     hitCount: 0, hitComboDecay: 0,
     afterimages: [],
     skills: { basic_attack: 1, dodge: 1, heavy_attack: 1, magic_skill: 1, special_skill: 1 },
-    equipment: { weapon: null, armor: null, accessory: null },
+    statusEffects: {},
+    equipment: { weapon: null, armor: null, accessory: null, title: null },
     inventory: [
       { ...ITEMS.warp_nearest_town, count: 1 },
       { ...ITEMS.potion_hp, count: 3 },
@@ -145,6 +149,45 @@ function renderStartScreenPlayerStatus() {
   if (aDescEl) aDescEl.textContent = a ? a.desc : '장착된 방어구가 없습니다.';
   const accDescEl = document.getElementById('statusEquipAccessoryDesc');
   if (accDescEl) accDescEl.textContent = acc ? acc.desc : '장착된 장신구가 없습니다.';
+
+  const ttl = p.equipment.title;
+  const tNameEl = document.getElementById('statusEquipTitle');
+  if (tNameEl) tNameEl.textContent = ttl ? `「${ttl.name}」` : '장착 없음';
+  const tDescEl = document.getElementById('statusEquipTitleDesc');
+  if (tDescEl) tDescEl.textContent = ttl ? ttl.desc : '장착된 칭호가 없습니다.';
+  const tBadgeEl = document.getElementById('statusTitleBadge');
+  if (tBadgeEl) {
+    if (ttl) {
+      tBadgeEl.textContent = `🏅 ${ttl.name}`;
+      tBadgeEl.classList.remove('hidden');
+    } else {
+      tBadgeEl.textContent = '';
+      tBadgeEl.classList.add('hidden');
+    }
+  }
+
+  // 5대 속성 추가 데미지 및 일반 공격 속성 렌더링
+  const elInfo = (typeof getElementInfo === 'function')
+    ? getElementInfo(derived.basicAttackElement || 'none')
+    : { icon: '⚪', name: '무' };
+  const basicElDom = document.getElementById('statusBasicElem');
+  if (basicElDom) basicElDom.textContent = `${elInfo.icon} ${elInfo.name}`;
+  const elemActiveColor = {
+    water: 'text-sky-300',
+    fire: 'text-orange-300',
+    grass: 'text-emerald-300',
+    steel: 'text-slate-100',
+    poison: 'text-purple-300'
+  };
+  ['water', 'fire', 'grass', 'steel', 'poison'].forEach(elKey => {
+    const valEl = document.getElementById(`statusElemBonus_${elKey}`);
+    if (!valEl) return;
+    const pct = Math.round(Number((derived.elementBonusDmg && derived.elementBonusDmg[elKey]) || 0) * 100);
+    valEl.textContent = `+${pct}%`;
+    valEl.className = pct > 0
+      ? `text-[10px] font-extrabold ${elemActiveColor[elKey] || 'text-amber-300'}`
+      : 'text-[10px] font-extrabold text-slate-500';
+  });
 
   // 스탯 하단: 현재 메인퀘스트 진행도 렌더링
   const mainQuests = QUESTS.filter(q => q.category === 'main');
@@ -226,6 +269,26 @@ function updateAllUI() {
   document.getElementById('hudGold').textContent = `${p.gold}G`;
   document.getElementById('hudSp').textContent = `${p.sp} SP`;
   document.getElementById('headerSpBadge').textContent = `${p.sp} SP`;
+
+  const hudStBox = document.getElementById('hudStatusEffects');
+  if (hudStBox) {
+    const activeStatuses = Object.values((p && p.statusEffects) || {}).filter(st => st && st.remaining > 0);
+    if (activeStatuses.length > 0) {
+      hudStBox.classList.remove('hidden');
+      hudStBox.classList.add('flex');
+      hudStBox.innerHTML = activeStatuses.map(st => {
+        const cfg = (typeof STATUS_EFFECTS !== 'undefined' && STATUS_EFFECTS[st.id]) || { icon: '⚡', name: st.id };
+        const tone = st.id === 'stun'
+          ? 'bg-amber-500/25 text-amber-200 border-amber-400/60'
+          : 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60';
+        return `<span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold whitespace-nowrap ${tone}">${cfg.icon} ${cfg.name} ${st.remaining.toFixed(1)}s</span>`;
+      }).join('');
+    } else {
+      hudStBox.classList.add('hidden');
+      hudStBox.classList.remove('flex');
+      hudStBox.innerHTML = '';
+    }
+  }
   document.getElementById('modalSpBadge').textContent = `보유 SP: ${p.sp}`;
   document.getElementById('canvasZoneTitle').textContent = state.zones[state.zoneId].name;
 
@@ -502,6 +565,7 @@ function getInventoryItemCategory(item) {
   const dbItem = (typeof ITEMS !== 'undefined' && item.id && ITEMS[item.id]) ? ITEMS[item.id] : item;
   const t = dbItem.type || item.type || '';
   const cat = dbItem.invCategory || item.invCategory || '';
+  if (t === 'title' || cat === 'title') return 'title';
   if (t === 'weapon' || t === 'armor' || t === 'accessory') return 'equip';
   if (t === 'consumable') return 'consumable';
   if (cat === 'important' || ['broken_goblin_weapon', 'important_photo', 'office_key', 'zephyr_ring'].includes(item.id)) {
@@ -510,15 +574,72 @@ function getInventoryItemCategory(item) {
   return 'general';
 }
 
+function unequipEquipmentSlot(slotKey) {
+  if (!['weapon', 'armor', 'accessory', 'title'].includes(slotKey)) return;
+  if (!isGameViewVisible()) {
+    addLog('🔒 [시작 화면 제한] 시작 창에서는 장비나 칭호를 해제할 수 없습니다. 게임에 입장한 뒤 이용해 주세요.');
+    return;
+  }
+  const p = state.player;
+  const curEq = p.equipment && p.equipment[slotKey];
+  if (!curEq) return;
+  p.equipment[slotKey] = null;
+  addItemToInventory(curEq.id, 1);
+  const derived = getDerivedStats();
+  p.hp = Math.min(derived.maxHp, p.hp);
+  p.mp = Math.min(derived.maxMp, p.mp);
+  soundFX.play('slash1');
+  const slotLabels = { weapon: '무기', armor: '방어구', accessory: '장신구', title: '칭호' };
+  const sLabel = slotLabels[slotKey] || '장비';
+  const itemTitle = slotKey === 'title' ? `「${curEq.name}」` : curEq.name;
+  addLog(`${slotKey === 'title' ? '🏅' : '🛡️'} [${sLabel} 해제] ${itemTitle}을(를) 장착 해제하여 인벤토리로 이동했습니다.`);
+  savePlayerProgress(`${sLabel} 장착 해제`);
+}
+
+function unequipTitleSlot() {
+  unequipEquipmentSlot('title');
+}
+
 function renderInventorySection() {
   const p = state.player;
-  for (const slot of ['weapon', 'armor', 'accessory']) {
+  const derived = getDerivedStats();
+  for (const slot of ['weapon', 'armor', 'accessory', 'title']) {
     const eq = p.equipment[slot];
     const nameEl = document.getElementById(`equipName_${slot}`);
     const statEl = document.getElementById(`equipStat_${slot}`);
-    if (nameEl) nameEl.textContent = eq ? eq.name : '장착 없음';
-    if (statEl) statEl.textContent = eq ? eq.desc : '현재 장착된 장비가 없습니다.';
+    const unequipBtn = document.getElementById(`btnUnequip_${slot}`);
+    if (nameEl) nameEl.textContent = eq ? (slot === 'title' ? `「${eq.name}」` : eq.name) : '장착 없음';
+    if (statEl) statEl.textContent = eq ? eq.desc : (slot === 'title' ? '현재 장착된 칭호가 없습니다.' : '현재 장착된 장비가 없습니다.');
+    if (unequipBtn) {
+      if (eq) unequipBtn.classList.remove('hidden');
+      else unequipBtn.classList.add('hidden');
+    }
   }
+
+  // 인벤토리 내 5대 속성 추가 데미지 및 일반 공격 속성 업데이트
+  const invBasicEl = document.getElementById('invBasicElemLabel');
+  if (invBasicEl) {
+    const elInfo = (typeof getElementInfo === 'function')
+      ? getElementInfo(derived.basicAttackElement || 'none')
+      : { icon: '⚪', name: '무' };
+    invBasicEl.textContent = `${elInfo.icon} ${elInfo.name}`;
+  }
+  const invElemActiveColor = {
+    water: 'text-sky-300',
+    fire: 'text-orange-300',
+    grass: 'text-emerald-300',
+    steel: 'text-slate-100',
+    poison: 'text-purple-300'
+  };
+  ['water', 'fire', 'grass', 'steel', 'poison'].forEach(elKey => {
+    const valEl = document.getElementById(`invElemBonus_${elKey}`);
+    if (!valEl) return;
+    const pct = Math.round(Number((derived.elementBonusDmg && derived.elementBonusDmg[elKey]) || 0) * 100);
+    valEl.textContent = `+${pct}%`;
+    valEl.className = pct > 0
+      ? `text-[10px] font-extrabold ${invElemActiveColor[elKey] || 'text-amber-300'}`
+      : 'text-[10px] font-extrabold text-slate-500';
+  });
 
   const curTab = state.invCategoryFilter || 'all';
   const counts = {
@@ -526,7 +647,8 @@ function renderInventorySection() {
     equip: p.inventory.filter(i => getInventoryItemCategory(i) === 'equip').length,
     consumable: p.inventory.filter(i => getInventoryItemCategory(i) === 'consumable').length,
     general: p.inventory.filter(i => getInventoryItemCategory(i) === 'general').length,
-    important: p.inventory.filter(i => getInventoryItemCategory(i) === 'important').length
+    important: p.inventory.filter(i => getInventoryItemCategory(i) === 'important').length,
+    title: p.inventory.filter(i => getInventoryItemCategory(i) === 'title').length
   };
 
   const tabMeta = [
@@ -534,7 +656,8 @@ function renderInventorySection() {
     { key: 'equip',      label: `⚔️ 장비 (${counts.equip})` },
     { key: 'consumable', label: `🧪 회복 (${counts.consumable})` },
     { key: 'general',    label: `📦 일반 (${counts.general})` },
-    { key: 'important',  label: `🗝️ 중요 (${counts.important})` }
+    { key: 'important',  label: `🗝️ 중요 (${counts.important})` },
+    { key: 'title',      label: `🏅 칭호 (${counts.title})` }
   ];
   tabMeta.forEach(({ key, label }) => {
     const tBtn = document.getElementById(`invTab_${key}`);
@@ -558,7 +681,8 @@ function renderInventorySection() {
       equip: '장비템',
       consumable: '회복템',
       general: '일반 아이템',
-      important: '중요 아이템'
+      important: '중요 아이템',
+      title: '칭호'
     };
     countLbl.textContent = `${catNameMap[curTab] || '아이템'}: ${filteredItems.length}종`;
   }
@@ -572,7 +696,8 @@ function renderInventorySection() {
       equip: '보유 중인 장비템(무기·방어구·장신구)이 없습니다.',
       consumable: '보유 중인 회복템(물약·엘릭서)이 없습니다.',
       general: '보유 중인 일반 아이템(워프석·제작 및 교환 재료)이 없습니다.',
-      important: '보유 중인 중요 아이템(퀘스트 핵심 아이템)이 없습니다.'
+      important: '보유 중인 중요 아이템(퀘스트 핵심 아이템)이 없습니다.',
+      title: '보유 중인 칭호가 없습니다. 메인 퀘스트를 클리어하여 칭호를 획득해 보세요!'
     };
     grid.innerHTML = `<div class="sm:col-span-2 py-8 px-4 rounded-xl bg-slate-900/70 border border-slate-800 text-xs text-slate-400 text-center">${emptyTextMap[curTab] || '아이템이 없습니다.'}</div>`;
     return;
@@ -582,11 +707,14 @@ function renderInventorySection() {
     const cat = getInventoryItemCategory(item);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-400/60 text-left transition flex flex-col justify-between gap-1.5';
+    btn.className = 'h-[96px] p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-400/60 text-left transition flex flex-col justify-start gap-1.5 overflow-hidden';
 
     let actionLabel = '장착';
     let badgeTone = 'bg-indigo-600/30 text-indigo-300 border-indigo-500/40';
-    if (item.type === 'warp') {
+    if (item.type === 'title') {
+      actionLabel = '🏅 칭호 장착';
+      badgeTone = 'bg-amber-500/25 text-amber-200 border-amber-400/50';
+    } else if (item.type === 'warp') {
       actionLabel = '🌀 워프 사용';
       badgeTone = 'bg-teal-600/30 text-teal-200 border-teal-500/40';
     } else if (item.type === 'consumable') {
@@ -607,7 +735,7 @@ function renderInventorySection() {
           ${actionLabel}
         </span>
       </div>
-      <div class="w-full max-h-12 overflow-y-auto pr-1 text-[11px] text-slate-300 leading-snug">${item.desc}</div>
+      <div class="w-full flex-1 min-h-0 overflow-y-auto pr-1 text-[11px] text-slate-300 leading-snug">${item.desc}</div>
     `;
     btn.addEventListener('click', () => useOrEquipInventoryItem(item.id));
     grid.appendChild(btn);
@@ -649,6 +777,10 @@ function useOrEquipInventoryItem(itemId) {
     return;
   }
   if (item.type === 'consumable') {
+    if (typeof isEntityStunned === 'function' && isEntityStunned(p)) {
+      addLog('💫 [기절 상태] 기절 중에는 회복 아이템을 사용할 수 없습니다!');
+      return;
+    }
     p.hp = Math.min(derived.maxHp, p.hp + (item.healHp || 0));
     p.mp = Math.min(derived.maxMp, p.mp + (item.healMp || 0));
     spawnParticles(p.x, p.y, 20, ['#4ade80', '#38bdf8', '#ffffff'], 160, 5, 0.45);
@@ -660,7 +792,9 @@ function useOrEquipInventoryItem(itemId) {
     if (prev) addItemToInventory(prev.id, 1);
     const newDerived = getDerivedStats();
     p.hp = Math.min(newDerived.maxHp, p.hp + (item.hp || 0));
-    addLog(`🛡️ [장비 장착] ${item.name} 장착 완료! (서버 자동 저장)`);
+    addLog(item.type === 'title'
+      ? `🏅 [칭호 장착] 「${item.name}」 칭호를 장착했습니다!`
+      : `🛡️ [장비 장착] ${item.name} 장착 완료! (자동 저장)`);
   }
   item.count -= 1;
   if (item.count <= 0) p.inventory.splice(idx, 1);

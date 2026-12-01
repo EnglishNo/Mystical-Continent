@@ -103,7 +103,8 @@ function exportSavePayload(preserveTimestamp = false) {
     equipment: {
       weapon: p.equipment.weapon ? hydrateSavedItem(p.equipment.weapon) : null,
       armor: p.equipment.armor ? hydrateSavedItem(p.equipment.armor) : null,
-      accessory: p.equipment.accessory ? hydrateSavedItem(p.equipment.accessory) : null
+      accessory: p.equipment.accessory ? hydrateSavedItem(p.equipment.accessory) : null,
+      title: p.equipment.title ? hydrateSavedItem(p.equipment.title) : null
     },
     inventory: p.inventory.map(i => hydrateSavedItem(i)).filter(Boolean),
     currentZone: state.zoneId,
@@ -191,10 +192,11 @@ function migrateSave(d) {
   if (!d || typeof d !== 'object') return d;
   if (!d.v) d.v = 1;
 
-  // 1) 플레이어 레벨 상한(Lv.30) 안전 보정 (경험치 및 스탯은 그대로 보존)
+  // 1) 플레이어 레벨 상한(Lv.35) 안전 보정 (경험치 및 스탯은 그대로 보존)
   d.level = getClampedPlayerLevel(d.level ?? 1);
-  if (d.maxPlayerLevel == null) {
-    d.maxPlayerLevel = MAX_PLAYER_LEVEL;
+  d.maxPlayerLevel = MAX_PLAYER_LEVEL;
+  if (d.level < MAX_PLAYER_LEVEL && (!Number.isFinite(Number(d.expToNext)) || Number(d.expToNext) <= 0)) {
+    d.expToNext = (typeof getExpToNextLevel === 'function') ? getExpToNextLevel(d.level) : 100;
   }
 
   // 2) 스킬 레벨 상한(Lv.10) 보정 및 초과 SP 환급
@@ -225,7 +227,8 @@ function migrateSave(d) {
   d.equipment = {
     weapon: rawEq.weapon ? hydrateSavedItem(rawEq.weapon) : null,
     armor: rawEq.armor ? hydrateSavedItem(rawEq.armor) : null,
-    accessory: rawEq.accessory ? hydrateSavedItem(rawEq.accessory) : null
+    accessory: rawEq.accessory ? hydrateSavedItem(rawEq.accessory) : null,
+    title: rawEq.title ? hydrateSavedItem(rawEq.title) : null
   };
   if (Array.isArray(d.inventory)) {
     d.inventory = d.inventory.map(item => hydrateSavedItem(item)).filter(Boolean);
@@ -301,6 +304,12 @@ function migrateSave(d) {
     zephyrRingReceived: Boolean(rawFlags.zephyrRingReceived || (d.questStates.main_19 && (d.questStates.main_19.status === 'active' || d.questStates.main_19.status === 'completed')))
   };
 
+  // 7) v2.1 칭호 소급 지급: 기존 세이브의 퀘스트 완료 플래그(포레스트 타운 main_6, 오션블루 타운 main_20 등)를 검사하여 미보유 칭호 지급
+  if (!Array.isArray(d.inventory)) d.inventory = [];
+  if (typeof applyRetroactiveTitles === 'function') {
+    d._retroactiveTitlesGranted = applyRetroactiveTitles(d.questStates, d.inventory, d.equipment);
+  }
+
   return d;
 }
 
@@ -323,10 +332,13 @@ function applySavedPayload(data) {
   p.gold = Number(data.gold ?? 50);
   p.sp = Number(data.skillPoints ?? 1);
 
-  p.baseHp = Number(data.baseMaxHp || (c.hp + (p.level - 1) * 34));
-  p.baseMp = Number(data.baseMaxMp || c.mp);
-  p.baseAtk = Number(data.baseAtk || (c.atk + (p.level - 1) * 7));
-  p.baseDef = Number(data.baseDef || (c.def + (p.level - 1) * 3));
+  const cumBase = (typeof getCumulativeBaseStatsForLevel === 'function')
+    ? getCumulativeBaseStatsForLevel(c, p.level)
+    : { hp: c.hp + (p.level - 1) * 34, mp: c.mp, atk: c.atk + (p.level - 1) * 7, def: c.def + (p.level - 1) * 3 };
+  p.baseHp = Number(data.baseMaxHp || cumBase.hp);
+  p.baseMp = Number(data.baseMaxMp || cumBase.mp);
+  p.baseAtk = Number(data.baseAtk || cumBase.atk);
+  p.baseDef = Number(data.baseDef || cumBase.def);
   p.baseSpd = Number(data.baseSpeed || c.spd);
   p.baseCrit = Number(data.baseCrit || c.crit);
 
@@ -340,9 +352,11 @@ function applySavedPayload(data) {
     p.equipment = {
       weapon: data.equipment.weapon ? hydrateSavedItem(data.equipment.weapon) : null,
       armor: data.equipment.armor ? hydrateSavedItem(data.equipment.armor) : null,
-      accessory: data.equipment.accessory ? hydrateSavedItem(data.equipment.accessory) : null
+      accessory: data.equipment.accessory ? hydrateSavedItem(data.equipment.accessory) : null,
+      title: data.equipment.title ? hydrateSavedItem(data.equipment.title) : null
     };
   }
+  p.statusEffects = {};
   if (Array.isArray(data.inventory)) {
     p.inventory = data.inventory.map(item => hydrateSavedItem(item)).filter(Boolean);
   }
@@ -427,6 +441,14 @@ function applySavedPayload(data) {
   if (startBadge) startBadge.textContent = `💾 저장된 진행도 로드됨 (${state.lastSavedAt})`;
   if (headerBadge) headerBadge.textContent = `💾 세이브 로드됨 (${p.name} Lv.${p.level})`;
 
+  if (Array.isArray(data._retroactiveTitlesGranted) && data._retroactiveTitlesGranted.length > 0) {
+    const grantedNames = data._retroactiveTitlesGranted
+      .map(tid => (typeof ITEMS !== 'undefined' && ITEMS[tid]) ? `「${ITEMS[tid].name}」` : tid)
+      .join(', ');
+    if (typeof addLog === 'function') {
+      addLog(`🏅 [칭호 소급 지급!] 기존 메인 퀘스트 완료 기록이 확인되어 ${grantedNames} 칭호가 인벤토리에 지급되었습니다!`);
+    }
+  }
   highlightClassCards(clsKey);
   updateAllUI();
   return true;

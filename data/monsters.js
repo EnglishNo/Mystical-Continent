@@ -129,6 +129,8 @@ if (typeof applyMonsterStatConfig === 'undefined') {
       spd: cfg.spd ?? spawnObj.spd ?? 100,
       exp: cfg.exp ?? spawnObj.exp ?? 30,
       gold: cfg.gold ?? spawnObj.gold ?? 20,
+      element: cfg.element ?? spawnObj.element ?? 'none',
+      statusEffects: {},
       drop: cfg.drop ?? spawnObj.drop ?? 'potion_hp',
       bonusDrops: Array.isArray(cfg.bonusDrops) ? cfg.bonusDrops.map(d => ({ ...d })) : (spawnObj.bonusDrops || [])
     };

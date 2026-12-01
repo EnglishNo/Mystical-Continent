@@ -15,6 +15,14 @@ document.querySelectorAll('[data-inv-tab]').forEach(btn => {
     renderInventorySection();
   });
 });
+document.querySelectorAll('[data-unequip-slot]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const slotKey = btn.getAttribute('data-unequip-slot');
+    if (slotKey && typeof unequipEquipmentSlot === 'function') {
+      unequipEquipmentSlot(slotKey);
+    }
+  });
+});
 
 document.getElementById('btnCloseSkillModal').addEventListener('click', () => closeModals());
 document.getElementById('btnCloseQuestModal').addEventListener('click', () => closeModals());

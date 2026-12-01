@@ -425,7 +425,13 @@ function renderCanvas(nowMs) {
         ctx.fillRect(-bw / 2 + 1, -drawH / 2 - 9, Math.round((bw - 2) * ratio), 5);
         ctx.restore();
 
-        drawCanvasPill(ctx, `Lv.${m.lv} ${m.name}`, mx, my - drawH / 2 - 22, m.isBoss ? '#fda4af' : '#f8fafc', '#475569');
+        const mStun = (typeof isEntityStunned === 'function') && isEntityStunned(m);
+        const mVg = (typeof hasVerdantGlow === 'function') && hasVerdantGlow(m);
+        const mStatusTags = [];
+        if (mStun) mStatusTags.push('💫기절');
+        if (mVg) mStatusTags.push('☣️녹광');
+        const mTagSuffix = mStatusTags.length > 0 ? ` ${mStatusTags.join(' ')}` : '';
+        drawCanvasPill(ctx, `Lv.${m.lv} ${m.name}${mTagSuffix}`, mx, my - drawH / 2 - 22, mVg ? '#86efac' : (mStun ? '#fde047' : (m.isBoss ? '#fda4af' : '#f8fafc')), '#475569');
       }
     });
   }
@@ -526,7 +532,35 @@ function renderCanvas(nowMs) {
       ctx.fillRect(-pBarW / 2 + 1, -45, Math.round((pBarW - 2) * pHpRatio), 4);
       ctx.restore();
 
-      drawCanvasPill(ctx, `Lv.${p.level} (${Math.round(p.hp)}/${pDerived.maxHp})`, px, py - 58, '#38bdf8', '#0284c7');
+      const pStun = (typeof isEntityStunned === 'function') && isEntityStunned(p);
+      const pVg = (typeof hasVerdantGlow === 'function') && hasVerdantGlow(p);
+      if (pVg) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(px, py, 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (pStun) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.95)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(px, py - 32, 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      const pStatusTags = [];
+      if (pStun) pStatusTags.push('💫기절');
+      if (pVg) pStatusTags.push('☣️녹광');
+      const pStatusSuffix = pStatusTags.length > 0 ? ` ${pStatusTags.join(' ')}` : '';
+      drawCanvasPill(ctx, `Lv.${p.level} (${Math.round(p.hp)}/${pDerived.maxHp})${pStatusSuffix}`, px, py - 58, pStun ? '#fde047' : (pVg ? '#86efac' : '#38bdf8'), '#0284c7');
+      if (p.equipment && p.equipment.title && p.equipment.title.name) {
+        drawCanvasPill(ctx, `🏅 ${p.equipment.title.name}`, px, py - 78, '#fde047', '#b45309');
+      }
     }
   });
 

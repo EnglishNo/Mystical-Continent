@@ -166,7 +166,7 @@ function isHeavyMonsterKind(kind) {
 }
 
 // 플레이어에게 보스/몬스터 피해를 적용하는 공통 함수 (무적, 수상한 펜던트, 바이킹 3세트 슈퍼 아머 반영)
-function applyEnemyDamageToPlayer(rawAtk, monsterName, monsterLv, isBoss, customLogLabel = null) {
+function applyEnemyDamageToPlayer(rawAtk, monsterName, monsterLv, isBoss, customLogLabel = null, attackElement = 'none') {
   const p = state.player;
   const derived = getDerivedStats();
   if (p.invulnTimer > 0) {
@@ -179,7 +179,11 @@ function applyEnemyDamageToPlayer(rawAtk, monsterName, monsterLv, isBoss, custom
     return;
   }
   const minDmgFloor = Math.max(1, Math.round(rawAtk * 0.18));
-  const dmg = Math.max(minDmgFloor, Math.round(rawAtk) - derived.def);
+  const baseDmg = Math.max(minDmgFloor, Math.round(rawAtk) - derived.def);
+  const elemRes = (typeof calculateElementalDamage === 'function')
+    ? calculateElementalDamage(baseDmg, attackElement, derived.playerElement || 'none', null)
+    : { finalDmg: baseDmg };
+  const dmg = elemRes.finalDmg;
   p.hp = Math.max(0, p.hp - dmg);
   // ★ 몬스터에게 피격 시 3초 동안 무적 시간 부여
   p.invulnTimer = 3.0;
@@ -755,6 +759,21 @@ function stepSimulation(rawDt) {
   if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - rawDt);
   if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - rawDt);
 
+  // [v2.1 상태이상 엔진] 플레이어 상태이상 지속 시간 및 녹광 2초 도트 데미지 처리
+  if (typeof tickStatusEffects === 'function') {
+    tickStatusEffects(p, rawDt, true, {
+      getOriginalAtk: () => derived.originalAtk || derived.atk,
+      onDotDamage: (target, dotDmg) => {
+        target.hp = Math.max(0, target.hp - dotDmg);
+        spawnParticles(target.x, target.y, 10, ['#4ade80', '#22c55e', '#a3e635'], 130, 4, 0.35);
+        state.effects.push({ kind: 'dmg_text', x: target.x, y: target.y - 26, text: `☣️ -${dotDmg}`, color: '#4ade80', ttl: 0.65 });
+        addLog(`☣️ [녹광 지속 피해] 녹광 상태이상으로 ${dotDmg} 피해를 입었습니다.`);
+        if (target.hp <= 0) triggerPlayerDeath();
+      }
+    });
+    if (state.gameOver) return;
+  }
+
   // 안전지대(마을/집 안/별장 안 등)에서만 자동 회복되며, 사냥존 내에서는 마나 자동회복이 일어나지 않음
   const curZoneObj = state.zones[state.zoneId];
   if (curZoneObj && curZoneObj.isSafeZone) {
@@ -767,11 +786,12 @@ function stepSimulation(rawDt) {
   state.sensor.pitch *= 0.88;
   state.sensor.roll *= 0.88;
 
+  const playerStunned = (typeof isEntityStunned === 'function') ? isEntityStunned(p) : false;
   const useExt = state.sensor.joyX === 0 && state.sensor.joyY === 0;
   const jx = useExt ? state.sensor.extJoyX : state.sensor.joyX;
   const jy = useExt ? state.sensor.extJoyY : state.sensor.joyY;
   const mag = Math.hypot(jx, jy);
-  if (mag >= 0.14) {
+  if (!playerStunned && mag >= 0.14) {
     const normX = jx / mag;
     const normY = jy / mag;
     p.fx = normX;
@@ -835,15 +855,20 @@ function stepSimulation(rawDt) {
 
     if (proj.isEnemy) {
       if (Math.hypot(p.x - proj.x, p.y - proj.y) <= proj.r + p.r) {
-        applyEnemyDamageToPlayer(proj.dmg, proj.kind === 'erik_axe' ? '에리크의 투척 도끼' : '적 탄환', proj.sourceLv || 1, Boolean(proj.sourceIsBoss));
+        applyEnemyDamageToPlayer(proj.dmg, proj.kind === 'erik_axe' ? '에리크의 투척 도끼' : '적 탄환', proj.sourceLv || 1, Boolean(proj.sourceIsBoss), null, proj.element || 'none');
         return false;
       }
     } else {
       for (const m of state.monsters) {
         if (m.zone === state.zoneId && m.alive && !m.stealthed) {
           if (Math.hypot(m.x - proj.x, m.y - proj.y) <= proj.r + m.r) {
-            const mDef = Number(m.def || 0);
-            const actualProjDmg = Math.max(Math.round(proj.dmg * 0.22), Math.round(proj.dmg - mDef * 0.85));
+            const mEff = (typeof getMonsterEffectiveStats === 'function') ? getMonsterEffectiveStats(m) : { def: Number(m.def || 0), element: m.element || 'none' };
+            const mDef = Number(mEff.def || 0);
+            const baseProjDmg = Math.max(Math.round(proj.dmg * 0.22), Math.round(proj.dmg - mDef * 0.85));
+            const elemRes = (typeof calculateElementalDamage === 'function')
+              ? calculateElementalDamage(baseProjDmg, proj.element || 'none', mEff.element || 'none', derived.elementBonusDmg)
+              : { finalDmg: baseProjDmg };
+            const actualProjDmg = elemRes.finalDmg;
             m.hp = Math.max(0, m.hp - actualProjDmg);
             m.flash = 0.16;
             p.hitCount += 1;
@@ -886,10 +911,26 @@ function stepSimulation(rawDt) {
         m.vx = 0;
         m.vy = 0;
         m.state = 'IDLE';
+        if (typeof clearStatusEffects === 'function') clearStatusEffects(m);
       }
       continue;
     }
     if (m.flash > 0) m.flash = Math.max(0, m.flash - rawDt);
+
+    // [v2.1 상태이상 엔진] 몬스터 상태이상 지속 시간 및 녹광 2초 도트 데미지 처리 (보스는 도트 미적용)
+    if (typeof tickStatusEffects === 'function') {
+      tickStatusEffects(m, worldDt, false, {
+        getOriginalAtk: (mon) => Number(mon.atk || 0),
+        onDotDamage: (mon, dotDmg) => {
+          mon.hp = Math.max(0, mon.hp - dotDmg);
+          mon.flash = 0.12;
+          spawnParticles(mon.x, mon.y, 8, ['#4ade80', '#22c55e', '#a3e635'], 120, 4, 0.3);
+          state.effects.push({ kind: 'dmg_text', x: mon.x, y: mon.y - 22, text: `☣️ -${dotDmg}`, color: '#4ade80', ttl: 0.6 });
+          if (mon.hp <= 0) onMonsterDefeated(mon);
+        }
+      });
+      if (!m.alive) continue;
+    }
 
     if (Math.hypot(m.vx, m.vy) > 2) {
       m.x = Math.max(32, Math.min(868, m.x + m.vx * worldDt));
@@ -899,6 +940,11 @@ function stepSimulation(rawDt) {
     } else {
       m.vx = 0;
       m.vy = 0;
+    }
+
+    // [v2.1 기절 상태이상] 기절 중에는 이동·공격 불가
+    if (typeof isEntityStunned === 'function' && isEntityStunned(m)) {
+      continue;
     }
 
     // ★ v2.0 보스 에리크 전용 AI
@@ -913,13 +959,16 @@ function stepSimulation(rawDt) {
       continue;
     }
 
-    // 일반 몬스터 및 1부 보스 발록 AI
+    // 일반 몬스터 및 1부 보스 발록 AI (녹광 상태이상 시 유효 공격력·이동속도 반영)
+    const mEffStats = (typeof getMonsterEffectiveStats === 'function')
+      ? getMonsterEffectiveStats(m)
+      : { atk: m.atk, def: m.def, spd: m.spd, element: m.element || 'none' };
     const dist = Math.hypot(p.x - m.x, p.y - m.y);
     const isRangedKind = isRangedMonsterKind(m.kind);
     const isHeavyKind = isHeavyMonsterKind(m.kind);
     const detectR = m.isBoss ? 620 : (360 + m.lv * 10);
     const atkR = m.isBoss ? 120 : (isRangedKind ? 240 : (isHeavyKind ? (p.r + m.r + 18) : (p.r + m.r + 12)));
-    const curSpd = m.spd * (m.enraged ? 1.32 : 1.0);
+    const curSpd = mEffStats.spd * (m.enraged ? 1.32 : 1.0);
 
     if (m.state === 'IDLE') {
       m.animPhase += worldDt * 3.0;
@@ -984,10 +1033,11 @@ function stepSimulation(rawDt) {
               vx: Math.cos(baseAng + off) * projSpd,
               vy: Math.sin(baseAng + off) * projSpd,
               r: 9,
-              dmg: m.atk,
+              dmg: mEffStats.atk,
               color: projColor,
               ttl: 2.2,
               isEnemy: true,
+              element: mEffStats.element || 'none',
               sourceLv: m.lv,
               sourceIsBoss: Boolean(m.isBoss)
             });
@@ -1015,8 +1065,8 @@ function stepSimulation(rawDt) {
             }
           }
           if (nowDist <= hitR + p.r) {
-            const rawAtk = m.isBoss && m.enraged ? Math.round(m.atk * 1.30) : m.atk;
-            applyEnemyDamageToPlayer(rawAtk, m.name, m.lv, Boolean(m.isBoss));
+            const rawAtk = m.isBoss && m.enraged ? Math.round(mEffStats.atk * 1.30) : mEffStats.atk;
+            applyEnemyDamageToPlayer(rawAtk, m.name, m.lv, Boolean(m.isBoss), null, mEffStats.element || 'none');
           }
         }
       }

@@ -21,7 +21,8 @@ const EQUIPMENT_SETS = {
     procChance: 0.08,
     cooldownSec: 10.0,
     bulletCount: 10,
-    desc: '3세트 효과: 공격 시 8% 확률로 원형 파도 탄환 다수 발사 (재사용 대기시간 10초)'
+    projectileElement: 'water',
+    desc: '3세트 효과: 공격 시 8% 확률로 물 속성 원형 파도 탄환 다수 발사 (재사용 대기시간 10초)'
   },
   viking: {
     id: 'viking',
@@ -30,7 +31,8 @@ const EQUIPMENT_SETS = {
     atkMult: 1.20,
     defMult: 0.70,
     superArmorOnAttack: true,
-    desc: '3세트 효과: 방어력이 30% 감소하는 대신 최종 공격력 20% 증가 및 공격 모션 중 피격 경직 무시(슈퍼 아머)'
+    basicAttackElement: 'steel',
+    desc: '3세트 효과: 방어력이 30% 감소하는 대신 최종 공격력 20% 증가, 일반 공격에 강 속성 부여 및 공격 모션 중 피격 경직 무시(슈퍼 아머)'
   }
 };
 
@@ -156,7 +158,7 @@ const ITEMS = {
     atk: 38,
     crit: 0.12,
     price: 1100,
-    desc: '공격력 +38, 치명타율 +12% (해적 세트 무기: 3세트 착용 시 공격마다 8% 확률로 원형 투사체 발사, 재사용 대기시간 10초)'
+    desc: '공격력 +38, 치명타율 +12% (해적 세트 무기: 3세트 착용 시 공격마다 8% 확률로 물 속성 원형 투사체 발사, 재사용 대기시간 10초)'
   },
   pirate_coat: {
     id: 'pirate_coat',
@@ -166,7 +168,7 @@ const ITEMS = {
     def: 24,
     hp: 190,
     price: 1150,
-    desc: '방어력 +24, 최대 체력 +190 (해적 세트 방어구: 3세트 착용 시 공격마다 8% 확률로 원형 투사체 발사, 재사용 대기시간 10초)'
+    desc: '방어력 +24, 최대 체력 +190 (해적 세트 방어구: 3세트 착용 시 공격마다 8% 확률로 물 속성 원형 투사체 발사, 재사용 대기시간 10초)'
   },
   pirate_compass: {
     id: 'pirate_compass',
@@ -177,7 +179,7 @@ const ITEMS = {
     spd: 28,
     crit: 0.12,
     price: 1050,
-    desc: '공격력 +20, 이동속도 +28, 치명타율 +12% (해적 세트 장신구: 3세트 착용 시 공격마다 8% 확률로 원형 투사체 발사, 재사용 대기시간 10초)'
+    desc: '공격력 +20, 이동속도 +28, 치명타율 +12% (해적 세트 장신구: 3세트 착용 시 공격마다 8% 확률로 물 속성 원형 투사체 발사, 재사용 대기시간 10초)'
   },
 
   // 5. 신규 v2.0 바이킹 세트 장비 (Lv.16~19 구간 / 3세트 착용 시 방어력 -30%, 공격력 +20%, 공격 중 슈퍼 아머)
@@ -189,7 +191,7 @@ const ITEMS = {
     atk: 48,
     crit: 0.14,
     price: 1500,
-    desc: '공격력 +48, 치명타율 +14% (바이킹 세트 무기: 3세트 착용 시 방어력 30% 감소·공격력 20% 증가 및 공격 중 피격 경직 무시)'
+    desc: '공격력 +48, 치명타율 +14% (바이킹 세트 무기: 3세트 착용 시 방어력 30% 감소·공격력 20% 증가 및 일반 공격에 강 속성 부여 및 공격 중 피격 경직 무시)'
   },
   viking_armor: {
     id: 'viking_armor',
@@ -199,7 +201,7 @@ const ITEMS = {
     def: 30,
     hp: 240,
     price: 1550,
-    desc: '방어력 +30, 최대 체력 +240 (바이킹 세트 방어구: 3세트 착용 시 방어력 30% 감소·공격력 20% 증가 및 공격 중 피격 경직 무시)'
+    desc: '방어력 +30, 최대 체력 +240 (바이킹 세트 방어구: 3세트 착용 시 방어력 30% 감소·공격력 20% 증가 및 일반 공격에 강 속성 부여 및 공격 중 피격 경직 무시)'
   },
   viking_horn_ring: {
     id: 'viking_horn_ring',
@@ -210,7 +212,7 @@ const ITEMS = {
     hp: 110,
     crit: 0.12,
     price: 1450,
-    desc: '공격력 +30, 최대 체력 +110, 치명타율 +12% (바이킹 세트 장신구: 3세트 착용 시 방어력 30% 감소·공격력 20% 증가 및 공격 중 피격 경직 무시)'
+    desc: '공격력 +30, 최대 체력 +110, 치명타율 +12% (바이킹 세트 장신구: 3세트 착용 시 방어력 30% 감소·공격력 20% 증가 및 일반 공격에 강 속성 부여 및 공격 중 피격 경직 무시)'
   },
 
   // 6. 신규 v2.0 특수 장신구 & 보스 고유 장비 (에리크 / 세라피리아)
@@ -248,8 +250,9 @@ const ITEMS = {
     crit: 0.18,
     bonusExpGoldMult: 0.20,
     waveSplashAttack: true,
+    attackElement: 'water',
     price: 3500,
-    desc: '공격력 +68, 치명타율 +18% (해적 세트 무기 취급 / 장착 중 몬스터 처치 시 경험치·골드 획득량 +20% 증가 및 일반 공격 시 물결 이펙트와 파편 추가 타격 발동)'
+    desc: '공격력 +68, 치명타율 +18% (해적 세트 무기 취급 / 일반 공격에 물 속성 부여, 장착 중 몬스터 처치 시 경험치·골드 획득량 +20% 증가 및 일반 공격 시 물결 이펙트와 물 속성 파편 추가 타격 발동)'
   },
 
   // 7. 일반 아이템(제작/교환 재료) 및 중요 아이템(메인 퀘스트 핵심 아이템)
@@ -308,6 +311,46 @@ const ITEMS = {
     type: 'quest',
     invCategory: 'important',
     desc: '오션블루 타운의 촌장 마리나가 남동생 제피르에게 주었던 소중한 유품 반지입니다.'
+  },
+
+  // 8. v2.1 신규 칭호 아이템 3종 (인벤토리 '칭호' 탭 및 장비창 칭호 슬롯 장착)
+  title_adventure_start: {
+    id: 'title_adventure_start',
+    name: '모험의 여정 시작',
+    type: 'title',
+    invCategory: 'title',
+    unlockQuestId: 'main_6',
+    hp: 50,
+    atk: 5,
+    def: 3,
+    desc: '최대 체력 +50, 공격력 +5, 방어력 +3 (포레스트 타운 메인 퀘스트 클리어 기념 칭호)'
+  },
+  title_blue_sea_guardian: {
+    id: 'title_blue_sea_guardian',
+    name: '어둠으로부터 푸른 바다를 지킨 자',
+    type: 'title',
+    invCategory: 'title',
+    unlockQuestId: 'main_20',
+    hp: 120,
+    atk: 12,
+    def: 8,
+    crit: 0.03,
+    elementBonusDmg: { water: 0.05 },
+    desc: '최대 체력 +120, 공격력 +12, 방어력 +8, 치명타율 +3%, 물 속성 추가 데미지 +5% (오션블루 타운 메인 퀘스트 클리어 기념 칭호)'
+  },
+  title_technoria_archaeologist: {
+    id: 'title_technoria_archaeologist',
+    name: '테크노리아 수습 고고학자',
+    type: 'title',
+    invCategory: 'title',
+    unlockQuestId: 'technoria_12',
+    hp: 200,
+    atk: 20,
+    def: 14,
+    spd: 12,
+    crit: 0.05,
+    elementBonusDmg: { steel: 0.05, poison: 0.05 },
+    desc: '최대 체력 +200, 공격력 +20, 방어력 +14, 이동속도 +12, 치명타율 +5%, 강·독 속성 추가 데미지 +5% (테크노리아 퀘스트 클리어 기념 칭호)'
   }
 };
 

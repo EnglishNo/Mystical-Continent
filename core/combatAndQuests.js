@@ -240,6 +240,12 @@ function triggerSensorAction(actionKey, sourceLabel) {
   const p = state.player;
   const derived = getDerivedStats();
 
+  // [상태이상: 기절] 기절 중에는 공격·회피·스킬 사용 불가
+  if (actionKey !== 'interact' && typeof isEntityStunned === 'function' && isEntityStunned(p)) {
+    addLog('💫 [기절 상태] 기절 중에는 공격하거나 이동할 수 없습니다!');
+    return;
+  }
+
   if (actionKey === 'magic_skill' && p.mp < 15) {
     addLog('[마나 부족] 3연발 화염구 발사에 마나 15가 필요합니다.');
     return;
@@ -294,7 +300,8 @@ function triggerSensorAction(actionKey, sourceLabel) {
     const basicLv = getClampedSkillLevel(p.skills.basic_attack);
     const lvBonus = 1 + 0.20 * (basicLv - 1);
     const hasSeaKing = Boolean(derived.hasSeaKingSword);
-    const clsColor = hasSeaKing ? '#0ea5e9' : (CLASSES[state.selectedClass] || CLASSES.knight).color;
+    const basicAtkEl = derived.basicAttackElement || 'none';
+    const clsColor = hasSeaKing ? '#0ea5e9' : (basicAtkEl === 'steel' ? '#94a3b8' : (CLASSES[state.selectedClass] || CLASSES.knight).color);
 
     if (step === 0) {
       soundFX.play('slash1');
@@ -303,7 +310,7 @@ function triggerSensorAction(actionKey, sourceLabel) {
         radius: 70 + basicLv * 3, dir: 1,
         color: clsColor, coreColor: hasSeaKing ? '#e0f2fe' : '#ffffff', ttl: 0.18, maxTtl: 0.18
       });
-      performMeleeHit(p.x, p.y, p.fx, p.fy, 74 + basicLv * 3, 1.0 * lvBonus, hasSeaKing ? '🌊 [해왕의 물결 1단]' : '⚔️ [1단 베기]', false, 95);
+      performMeleeHit(p.x, p.y, p.fx, p.fy, 74 + basicLv * 3, 1.0 * lvBonus, hasSeaKing ? '🌊 [해왕의 물결 1단]' : (basicAtkEl === 'steel' ? '⚙️ [강철 1단 베기]' : '⚔️ [1단 베기]'), false, 95, basicAtkEl);
     } else if (step === 1) {
       soundFX.play('slash2');
       state.slashArcs.push({
@@ -311,7 +318,7 @@ function triggerSensorAction(actionKey, sourceLabel) {
         radius: 78 + basicLv * 3, dir: -1,
         color: hasSeaKing ? '#38bdf8' : '#fbbf24', coreColor: hasSeaKing ? '#ccfbf1' : '#ffffff', ttl: 0.20, maxTtl: 0.20
       });
-      performMeleeHit(p.x, p.y, p.fx, p.fy, 82 + basicLv * 3, 1.30 * lvBonus, hasSeaKing ? '🌊 [해왕의 물결 2단]' : '⚔️ [2단 교차참]', false, 130);
+      performMeleeHit(p.x, p.y, p.fx, p.fy, 82 + basicLv * 3, 1.30 * lvBonus, hasSeaKing ? '🌊 [해왕의 물결 2단]' : (basicAtkEl === 'steel' ? '⚙️ [강철 2단 교차참]' : '⚔️ [2단 교차참]'), false, 130, basicAtkEl);
     } else {
       soundFX.play('slash3');
       state.screenShake = 7;
@@ -325,7 +332,7 @@ function triggerSensorAction(actionKey, sourceLabel) {
         hasSeaKing ? ['#0ea5e9', '#38bdf8', '#2dd4bf', '#e0f2fe'] : ['#f43f5e', '#fbbf24', '#ffffff'],
         220, 5, 0.45
       );
-      performMeleeHit(p.x, p.y, p.fx, p.fy, 98 + basicLv * 4, 1.80 * lvBonus, hasSeaKing ? '🌊 [해왕의 소용돌이 3단!]' : '🌪️ [3단 회전참!]', false, 210);
+      performMeleeHit(p.x, p.y, p.fx, p.fy, 98 + basicLv * 4, 1.80 * lvBonus, hasSeaKing ? '🌊 [해왕의 소용돌이 3단!]' : (basicAtkEl === 'steel' ? '⚙️ [강철 3단 회전참!]' : '🌪️ [3단 회전참!]'), false, 210, basicAtkEl);
     }
 
     if (hasSeaKing) {
@@ -399,6 +406,7 @@ function triggerSeaKingWaveShards(aimAngle, derived) {
       color: '#38bdf8',
       ttl: 0.65,
       isEnemy: false,
+      element: 'water',
       kind: 'wave_shard'
     });
   });
@@ -434,6 +442,7 @@ function tryTriggerPirateSetBurst(derived) {
       color: '#38bdf8',
       ttl: 1.25,
       isEnemy: false,
+      element: 'water',
       kind: 'pirate_ring'
     });
   }
@@ -473,7 +482,7 @@ function trySuspiciousPendantEvade(monsterLv = 1, isBoss = false) {
   return false;
 }
 
-function performMeleeHit(originX, originY, fx, fy, radius, mult, label, isHeavyCounter, knockbackForce = 120) {
+function performMeleeHit(originX, originY, fx, fy, radius, mult, label, isHeavyCounter, knockbackForce = 120, attackElement = 'none') {
   const p = state.player;
   const derived = getDerivedStats();
   const cx = originX + (radius < 100 ? fx * 26 : 0);
@@ -487,19 +496,25 @@ function performMeleeHit(originX, originY, fx, fy, radius, mult, label, isHeavyC
       if (dist <= radius + m.r) {
         hitAny = true;
         const isCrit = Math.random() < derived.crit;
-        const monsterDef = Number(m.def || 0);
+        const mEff = (typeof getMonsterEffectiveStats === 'function') ? getMonsterEffectiveStats(m) : { def: Number(m.def || 0), element: m.element || 'none' };
+        const monsterDef = Number(mEff.def || 0);
         const effAtk = Math.max(Math.round(derived.atk * 0.22), derived.atk - monsterDef);
-        let dmg = Math.max(1, Math.round(effAtk * mult * (isCrit ? 1.55 : 1.0)));
+        let rawDmg = Math.max(1, Math.round(effAtk * mult * (isCrit ? 1.55 : 1.0)));
+        const elemRes = (typeof calculateElementalDamage === 'function')
+          ? calculateElementalDamage(rawDmg, attackElement, mEff.element || 'none', derived.elementBonusDmg)
+          : { finalDmg: rawDmg, affinity: 'neutral', attackElement: 'none', multiplier: 1.0 };
+        let dmg = elemRes.finalDmg;
         let isCounterHit = false;
+        const affinityTag = elemRes.affinity === 'weak' ? ' [약점 1.25x]' : (elemRes.affinity === 'resist' ? ' [반감 0.75x]' : '');
 
         if (isHeavyCounter && m.isBoss && m.state === 'VULNERABLE') {
           dmg = Math.round(dmg * 2.5);
           isCounterHit = true;
           m.state = 'CHASE';
           state.screenShake = 22;
-          addLog(`⚡ [2.5배 보스 카운터 작렬!!] ${m.name}에게 ${dmg} 극대 피해!`);
+          addLog(`⚡ [2.5배 보스 카운터 작렬!!] ${m.name}에게 ${dmg} 극대 피해!${affinityTag}`);
         } else {
-          addLog(`${label} ➔ [Lv.${m.lv} ${m.name}]에게 ${dmg}${isCrit ? ' (치명타!)' : ''} 피해!`);
+          addLog(`${label} ➔ [Lv.${m.lv} ${m.name}]에게 ${dmg}${isCrit ? ' (치명타!)' : ''}${affinityTag} 피해!`);
         }
 
         m.hp = Math.max(0, m.hp - dmg);
@@ -599,11 +614,16 @@ function checkAndProcessLevelUp() {
   while (p.level < MAX_PLAYER_LEVEL && p.exp >= p.expNext) {
     p.exp -= p.expNext;
     p.level += 1;
-    p.expNext = Math.round(p.expNext * 1.35);
-    p.baseHp += 34;
-    p.baseAtk += 7;
-    p.baseDef += 3;
-    p.sp += 1;
+    p.expNext = (typeof getExpToNextLevel === 'function')
+      ? getExpToNextLevel(p.level)
+      : Math.round(p.expNext * 1.35);
+    const gain = (typeof getLevelUpStatGain === 'function')
+      ? getLevelUpStatGain(p.level)
+      : { hp: 34, atk: 7, def: 3, sp: 1 };
+    p.baseHp += gain.hp;
+    p.baseAtk += gain.atk;
+    p.baseDef += gain.def;
+    p.sp += gain.sp;
     const derived = getDerivedStats();
     p.hp = derived.maxHp;
     p.mp = derived.maxMp;
@@ -618,7 +638,7 @@ function checkAndProcessLevelUp() {
       color: '#fde047',
       ttl: 1.2
     });
-    addLog(`🎉 레벨 업! Lv.${p.level}${maxTag} 달성! (체력/공격력/방어력 상승 & SP +1)`);
+    addLog(`🎉 레벨 업! Lv.${p.level}${maxTag} 달성! (HP +${gain.hp}, 공격력 +${gain.atk}, 방어력 +${gain.def}, SP +${gain.sp})`);
   }
   return leveled;
 }
@@ -714,6 +734,7 @@ function useWarpItemToTown(item) {
 function triggerPlayerDeath() {
   const p = state.player;
   p.hp = 0;
+  if (typeof clearStatusEffects === 'function') clearStatusEffects(p);
   const expLoss = p.exp > 0 ? Math.max(1, Math.round(p.exp * 0.05)) : 0;
   p.exp = Math.max(0, p.exp - expLoss);
   state.lastExpLost = expLoss;
@@ -732,6 +753,7 @@ function revivePlayerAtNearestTown() {
   const targetTown = state.respawnTownId || getNearestTownZone(state.zoneId);
   state.gameOver = false;
   state.playerDead = false;
+  if (typeof clearStatusEffects === 'function') clearStatusEffects(state.player);
   state.player.hp = derived.maxHp;
   state.player.mp = derived.maxMp;
   state.projectiles = [];
@@ -893,6 +915,18 @@ function completeQuestById(qId, npcName = '', npcObj = null) {
     state.quest.allCompleted = true;
   }
 
+  // [v2.1 칭호 지급] 퀘스트 완료 조건에 해당하는 칭호가 있으면 중복 없이 지급
+  if (typeof TITLE_UNLOCK_RULES !== 'undefined' && typeof grantTitleIfMissing === 'function') {
+    TITLE_UNLOCK_RULES.forEach(rule => {
+      if (rule.questId === q.id && grantTitleIfMissing(rule.titleId, state.player.inventory, state.player.equipment)) {
+        const tItem = ITEMS[rule.titleId];
+        if (tItem) {
+          addLog(`🏅 [칭호 획득!] 「${tItem.name}」 칭호를 획득했습니다! 인벤토리의 [칭호] 탭에서 장착할 수 있습니다.`);
+        }
+      }
+    });
+  }
+
   soundFX.play('levelup');
   spawnParticles(state.player.x, state.player.y, 45, ['#fde047', '#34d399', '#38bdf8', '#ffffff'], 280, 6, 0.85);
   state.effects.push({
@@ -933,6 +967,7 @@ function completeCurrentQuest() {
 
 function onMonsterDefeated(m) {
   m.alive = false;
+  if (typeof clearStatusEffects === 'function') clearStatusEffects(m);
   m.timer = m.isBoss ? 9999 : 3.2;
   state.kills += 1;
 
@@ -1220,6 +1255,7 @@ function switchZone(targetZoneId, sx = 120, sy = 300, forceAllow = false) {
   state.player.x = sx;
   state.player.y = sy;
   closeNpcDialog(true);
+  if (typeof clearStatusEffects === 'function') clearStatusEffects(state.player);
   state.projectiles = [];
   state.slashArcs = [];
   state.monsters = createInitialMonsters();
