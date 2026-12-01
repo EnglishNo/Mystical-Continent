@@ -78,19 +78,16 @@ document.getElementById('btnToggleCoop').addEventListener('click', () => addLog(
 document.getElementById('btnManualSaveHeader').addEventListener('click', () => {
   savePlayerProgress('수동 저장');
   soundFX.play('levelup');
-  if (wsWanted && wsIsOpen()) {
+  if (wsWanted && isServerOnline()) {
     saveSync.manualPending = true;
     sendServerSave(true);
-    addLog('💾 [수동 저장 완료] 브라우저 로컬 저장소 및 RPi 4 서버에 현재 진행도를 저장했습니다.');
-  } else if (localFileSync.dirHandle || localFileSync.handle || localFileSync.localApiAvailable) {
-    writeBundleToLinkedLocalFile();
-    addLog(`💾 [수동 저장 완료] 브라우저 및 Save_Datas 폴더(${localFileSync.fileName})에 즉시 저장했습니다!`);
+    addLog('💾 [서버 저장 요청] 브라우저 로컬 저장소 및 RPi 4 서버에 현재 진행도를 즉시 저장합니다.');
   } else {
-    addLog('💾 [수동 저장 완료] 현재 진행도를 브라우저에 즉시 저장했습니다. 영구 파일로 보관하려면 [📥 세이브 파일 저장 (.json)]을 누르세요!');
+    addLog('💾 [수동 저장 완료] 현재 진행도를 브라우저에 즉시 저장했습니다. 다른 기기로 옮기려면 [📥 세이브 데이터 저장 (.json)]을 누르세요!');
   }
 });
 
-// 오프라인 세이브 파일(.json) 다운로드 / 불러오기 / 실시간 파일 연동 이벤트 리스너
+// 기기 간 세이브 데이터(.json) 저장하기 / 불러오기 이벤트 리스너 (폴더 지정 없음)
 ['btnExportSaveStart', 'btnExportSaveHeader'].forEach(btnId => {
   const el = document.getElementById(btnId);
   if (el) el.addEventListener('click', () => exportSaveToJsonFile());
@@ -99,9 +96,19 @@ document.getElementById('btnManualSaveHeader').addEventListener('click', () => {
 ['btnImportSaveStart', 'btnImportSaveHeader'].forEach(btnId => {
   const el = document.getElementById(btnId);
   if (el) {
-    el.addEventListener('click', () => openImportSaveFromSaveDatas());
+    el.addEventListener('click', () => {
+      if (typeof openImportSaveFromSaveDatas === 'function') openImportSaveFromSaveDatas();
+      else if (typeof openImportSaveDialog === 'function') openImportSaveDialog();
+    });
   }
 });
+
+const btnLinkFileEl = document.getElementById('btnLinkLocalSaveFile');
+if (btnLinkFileEl) {
+  btnLinkFileEl.addEventListener('click', () => {
+    if (typeof linkLocalSaveFileForAutoSave === 'function') linkLocalSaveFileForAutoSave();
+  });
+}
 
 const inputImportEl = document.getElementById('inputImportSaveFile');
 if (inputImportEl) {
@@ -120,10 +127,7 @@ if (inputImportEl) {
   });
 }
 
-const btnLinkFileEl = document.getElementById('btnLinkLocalSaveFile');
-if (btnLinkFileEl) {
-  btnLinkFileEl.addEventListener('click', () => linkLocalSaveFileForAutoSave());
-}
+
 
     document.getElementById('btnOpenCreateCharModal').addEventListener('click', () => openCreateCharModal());
 document.getElementById('btnCloseCreateCharModal').addEventListener('click', () => closeModals());
@@ -166,6 +170,9 @@ document.getElementById('btnStartAdventure').addEventListener('click', () => {
   state.gameOver = false;
   state.player.adventureStarted = true;
   savePlayerProgress('게임 시작');
+  if (typeof IS_HTTP !== 'undefined' && IS_HTTP && state.wsConnected) {
+    sendBackendPacket({ type: 'backend_action', cmd: 'sync_slot', slotData: exportSavePayload(false), isGameView: true });
+  }
   sendServerSave(true);
   showMainView('game');
   addLog(`▶ [이어하기 시작] Lv.${state.player.level} ${CLASSES[state.selectedClass].name} 캐릭터로 게임을 진행합니다!`);
@@ -205,7 +212,7 @@ canvas.addEventListener('pointerdown', (e) => {
   triggerSensorAction('basic_attack', 'CANVAS_CLICK');
 });
 
-document.getElementById('btnCanvasOpenQuest').addEventListener('click', () => toggleQuestModal());
+const _btnCanvasOpenQuest = document.getElementById('btnCanvasOpenQuest'); if (_btnCanvasOpenQuest) _btnCanvasOpenQuest.addEventListener('click', () => toggleQuestModal());
 document.getElementById('questCatMain').addEventListener('click', () => { state.questCategoryFilter = 'main'; renderQuestUI(); });
 document.getElementById('questCatSub').addEventListener('click', () => { state.questCategoryFilter = 'sub'; renderQuestUI(); });
 document.getElementById('questCatAll').addEventListener('click', () => { state.questCategoryFilter = 'all'; renderQuestUI(); });
@@ -233,28 +240,115 @@ document.getElementById('compatBtnRuins').addEventListener('click', () => switch
 document.getElementById('compatBtnBoss').addEventListener('click', () => switchZone('abyssal_altar', 140, 300));
 document.getElementById('compatBtnSave').addEventListener('click', () => savePlayerProgress('수동 저장'));
 
-document.getElementById('skillBtn_basic_attack').addEventListener('click', () => triggerSensorAction('basic_attack', 'BTN_GPIO33'));
-document.getElementById('skillBtn_dodge').addEventListener('click', () => triggerSensorAction('dodge', 'GYRO_MPU6050'));
-document.getElementById('skillBtn_heavy_attack').addEventListener('click', () => triggerSensorAction('heavy_attack', 'ACCEL_MPU6050'));
-document.getElementById('skillBtn_magic_skill').addEventListener('click', () => triggerSensorAction('magic_skill', 'TOUCH_T0'));
-document.getElementById('skillBtn_special_skill').addEventListener('click', () => triggerSensorAction('special_skill', 'TOUCH_T3'));
-document.getElementById('skillBtn_interact').addEventListener('click', () => triggerSensorAction('interact', 'JOY_SW'));
+// 액션 버튼 통합 바인딩 (PC 마우스 클릭 + 모바일 멀티터치 즉시 발동 + 기본 공격 꾹 누르기 연타 지원)
+const _lastInteractFireMs = { t: 0 };
+function bindActionButton(btnId, actKey, clickSource, touchSource) {
+  const el = document.getElementById(btnId);
+  if (!el) return;
+  let holdTimer = null;
+  let holdPointerId = null;
 
-document.getElementById('btnSimGyroDodge').addEventListener('click', () => triggerSensorAction('dodge', 'VIRTUAL_GYRO'));
-document.getElementById('btnSimAccelHeavy').addEventListener('click', () => triggerSensorAction('heavy_attack', 'VIRTUAL_ACCEL'));
-document.getElementById('btnSimTouchMagic').addEventListener('click', () => triggerSensorAction('magic_skill', 'VIRTUAL_T0'));
-document.getElementById('btnSimTouchSpecial').addEventListener('click', () => triggerSensorAction('special_skill', 'VIRTUAL_T3'));
-document.getElementById('btnSimAttack').addEventListener('click', () => triggerSensorAction('basic_attack', 'VIRTUAL_BTN'));
-document.getElementById('btnSimInteract').addEventListener('click', () => triggerSensorAction('interact', 'VIRTUAL_SW'));
+  const stopHold = (e) => {
+    if (e && holdPointerId !== null && e.pointerId !== holdPointerId) return;
+    holdPointerId = null;
+    if (holdTimer) {
+      clearInterval(holdTimer);
+      holdTimer = null;
+    }
+  };
 
-document.getElementById('btnQuickPotion').addEventListener('click', () => {
-  const pot = state.player.inventory.find(i => i.type === 'consumable');
-  if (pot) useOrEquipInventoryItem(pot.id);
-  else addLog('[인벤토리] 사용 가능한 회복 물약이 없습니다.');
-});
+  const fireOnce = (src) => {
+    if (actKey === 'interact') {
+      const now = performance.now();
+      if (now - _lastInteractFireMs.t < 260) return;
+      _lastInteractFireMs.t = now;
+    }
+    triggerSensorAction(actKey, src);
+  };
+
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      e.preventDefault();
+      e.stopPropagation();
+      el.dataset.lastTouchMs = String(performance.now());
+      fireOnce(touchSource);
+      // 기본 공격 버튼은 이동하면서 꾹 누르고 있어도 연속 공격이 나가도록 지원
+      if (actKey === 'basic_attack' && !holdTimer) {
+        holdPointerId = e.pointerId;
+        holdTimer = setInterval(() => {
+          if (state.isModalOpen || state.isTalkingToNpc || state.gameOver) {
+            stopHold();
+            return;
+          }
+          fireOnce(touchSource);
+        }, 160);
+      }
+    }
+  });
+  el.addEventListener('pointerup', stopHold);
+  el.addEventListener('pointercancel', stopHold);
+  el.addEventListener('pointerleave', stopHold);
+  window.addEventListener('blur', () => stopHold());
+
+  el.addEventListener('click', (e) => {
+    const lastTouch = Number(el.dataset.lastTouchMs || 0);
+    if (lastTouch > 0 && (performance.now() - lastTouch) < 600) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    fireOnce(clickSource);
+  });
+}
+
+bindActionButton('skillBtn_basic_attack', 'basic_attack', 'BTN_GPIO33', 'TOUCH_ATK');
+bindActionButton('skillBtn_dodge', 'dodge', 'GYRO_MPU6050', 'TOUCH_DODGE');
+bindActionButton('skillBtn_heavy_attack', 'heavy_attack', 'ACCEL_MPU6050', 'TOUCH_HEAVY');
+bindActionButton('skillBtn_magic_skill', 'magic_skill', 'TOUCH_T0', 'TOUCH_MAGIC');
+bindActionButton('skillBtn_special_skill', 'special_skill', 'TOUCH_T3', 'TOUCH_SPECIAL');
+bindActionButton('skillBtn_interact', 'interact', 'JOY_SW', 'TOUCH_INTERACT');
+
+bindActionButton('btnSimGyroDodge', 'dodge', 'VIRTUAL_GYRO', 'TOUCH_BTN_DODGE');
+bindActionButton('btnSimAccelHeavy', 'heavy_attack', 'VIRTUAL_ACCEL', 'TOUCH_BTN_HEAVY');
+bindActionButton('btnSimTouchMagic', 'magic_skill', 'VIRTUAL_T0', 'TOUCH_BTN_MAGIC');
+bindActionButton('btnSimTouchSpecial', 'special_skill', 'VIRTUAL_T3', 'TOUCH_BTN_SPECIAL');
+bindActionButton('btnSimAttack', 'basic_attack', 'VIRTUAL_BTN', 'TOUCH_BTN_ATK');
+bindActionButton('btnSimInteract', 'interact', 'VIRTUAL_SW', 'TOUCH_BTN_INTERACT');
+
+(() => {
+  const potBtn = document.getElementById('btnQuickPotion');
+  if (!potBtn) return;
+  const useQuickPotion = () => {
+    const pot = state.player.inventory.find(i => i.type === 'consumable');
+    if (pot) useOrEquipInventoryItem(pot.id);
+    else addLog('[인벤토리] 사용 가능한 회복 물약이 없습니다.');
+  };
+  potBtn.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      e.preventDefault();
+      e.stopPropagation();
+      potBtn.dataset.lastTouchMs = String(performance.now());
+      useQuickPotion();
+    }
+  });
+  potBtn.addEventListener('click', (e) => {
+    const lastTouch = Number(potBtn.dataset.lastTouchMs || 0);
+    if (lastTouch > 0 && (performance.now() - lastTouch) < 600) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    e.stopPropagation();
+    useQuickPotion();
+  });
+})();
 
 ['basic_attack', 'dodge', 'heavy_attack', 'magic_skill', 'special_skill'].forEach(sk => {
   document.getElementById(`upBtn_${sk}`).addEventListener('click', () => {
+    if (typeof isRpiBackendDriving === 'function' && isRpiBackendDriving()) {
+      sendBackendPacket({ type: 'backend_action', cmd: 'upgrade_skill', skillKey: sk });
+      return;
+    }
     const curLv = getClampedSkillLevel(state.player.skills[sk]);
     state.player.skills[sk] = curLv;
     const korName = SKILL_LABELS[sk] || sk;
@@ -305,7 +399,7 @@ document.getElementById('btnCloseResultModal').addEventListener('click', () => {
 
 const joyPad = document.getElementById('virtualJoystickPad');
 const joyKnob = document.getElementById('virtualJoystickKnob');
-let joyDragging = false;
+let activeJoyPointerId = null;
 
 function updateVirtualJoystick(clientX, clientY) {
   if (state.isTalkingToNpc || state.isModalOpen) return;
@@ -326,23 +420,43 @@ function updateVirtualJoystick(clientX, clientY) {
   state.sensor.source = 'VIRTUAL_JOY';
 }
 
-function resetVirtualJoystick() {
-  joyDragging = false;
+function resetVirtualJoystick(e) {
+  if (e && e.pointerId != null && activeJoyPointerId !== null && e.pointerId !== activeJoyPointerId) {
+    return;
+  }
+  activeJoyPointerId = null;
   joyKnob.style.transform = 'translate(0px, 0px)';
   state.sensor.joyX = 0;
   state.sensor.joyY = 0;
 }
 
+// [멀티 터치 조이스틱] 조이스틱을 잡은 손가락(activeJoyPointerId)만 독립 추적하여
+// 다른 손가락으로 공격/회피/스킬 버튼을 동시에 눌러도 이동이 끊기지 않습니다.
 joyPad.addEventListener('pointerdown', (e) => {
-  joyDragging = true;
-  joyPad.setPointerCapture(e.pointerId);
+  if (activeJoyPointerId !== null) return;
+  e.preventDefault();
+  activeJoyPointerId = e.pointerId;
+  try { joyPad.setPointerCapture(e.pointerId); } catch (err) {}
   updateVirtualJoystick(e.clientX, e.clientY);
 });
 joyPad.addEventListener('pointermove', (e) => {
-  if (joyDragging) updateVirtualJoystick(e.clientX, e.clientY);
+  if (activeJoyPointerId !== null && e.pointerId === activeJoyPointerId) {
+    e.preventDefault();
+    updateVirtualJoystick(e.clientX, e.clientY);
+  }
 });
 joyPad.addEventListener('pointerup', resetVirtualJoystick);
 joyPad.addEventListener('pointercancel', resetVirtualJoystick);
+
+// (멀티 터치 동시 공격/스킬 바인딩은 상단 bindActionButton에서 중복 클릭 방지와 함께 통합 처리)
+
+// 모바일 기기 세로 모드 고정 시도
+try {
+  const isTouchMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (isTouchMobile && screen.orientation && typeof screen.orientation.lock === 'function') {
+    screen.orientation.lock('portrait').catch(() => {});
+  }
+} catch (e) {}
 
 // 키보드 단축키: I (인벤토리/장비창), P (스킬 강화창), ESC (모달/대화 닫기)
 const keysDown = new Set();
@@ -435,7 +549,7 @@ window.addEventListener('keyup', (e) => {
 
 function syncKeyboardJoystick() {
   if (window.ESP32_USB_CONNECTED === true) return;
-  if (joyDragging) return;
+  if (activeJoyPointerId !== null) return;
   if (!isGameViewVisible() || state.isTalkingToNpc || state.isModalOpen) {
     state.sensor.joyX = 0;
     state.sensor.joyY = 0;
@@ -462,9 +576,8 @@ window.onload = () => {
     state.activeSlotIdx = 0;
   }
   saveSync.initialSyncDone = true;
-  setWsUi(false, '오프라인 1P');
-  restoreCachedSaveDatasFolderOnBoot();
-  updateLocalFileSyncBadge();
+  if (typeof setWsUi === 'function') setWsUi(false, '오프라인 1P');
+  if (typeof restoreCachedSaveDatasFolderOnBoot === 'function') restoreCachedSaveDatasFolderOnBoot();
   renderSaveStatus();
   renderLogs();
   updateAllUI();
@@ -479,5 +592,25 @@ if (inputNewCharNameEl) {
     if (chars.length > 6) {
       inputNewCharNameEl.value = chars.slice(0, 6).join('');
     }
+  });
+}
+
+
+const btnToggleMobileSensorEl = document.getElementById('btnToggleMobileSensorDeck');
+if (btnToggleMobileSensorEl) {
+  btnToggleMobileSensorEl.addEventListener('click', () => {
+    const gCard = document.getElementById('mobileSensorGaugeCard');
+    const lCard = document.getElementById('mobileCombatLogCard');
+    if (gCard) gCard.classList.toggle('hidden');
+    if (lCard) lCard.classList.toggle('hidden');
+  });
+}
+
+
+const btnDismissRotateGuardEl = document.getElementById('btnDismissRotateGuard');
+if (btnDismissRotateGuardEl) {
+  btnDismissRotateGuardEl.addEventListener('click', () => {
+    const g = document.getElementById('mobileRotateGuard');
+    if (g) g.dataset.dismissed = '1';
   });
 }
