@@ -58,7 +58,11 @@ function createDefaultStoryFlags() {
     minatomachiUnlocked: false,
     erikDefeated: false,
     seraphiriaDefeated: false,
-    zephyrRingReceived: false
+    zephyrRingReceived: false,
+    technoriaUnlocked: false,
+    hemodroneDefeated: false,
+    abominationDefeated: false,
+    aggd0Defeated: false
   };
 }
 
@@ -88,6 +92,10 @@ const state = {
     // v2.0 세트/고유 효과 제어용 타이머 (해적 3세트 쿨타임 10초, 바이킹 3세트 공격 모션 경직 무시)
     pirateSetCdTimer: 0,
     attackMotionTimer: 0,
+    abominationQuakeCdTimer: 0,
+    shieldHp: 0,
+    shieldMaxHp: 0,
+    shieldRegenTimer: 0,
     afterimages: [],
     skills: { basic_attack: 1, dodge: 1, heavy_attack: 1, magic_skill: 1, special_skill: 1 },
     statusEffects: {},
@@ -146,15 +154,19 @@ const state = {
 
 // 착용 중인 장비의 세트 개수 및 고유 효과 보유 여부를 판정
 function getActiveSetStatus(equipment = state.player.equipment) {
-  const counts = { pirate: 0, viking: 0 };
+  const counts = { pirate: 0, viking: 0, machine: 0, verdant: 0, golem: 0 };
   let hasSuspiciousPendant = false;
   let hasErikArmor = false;
   let hasSeaKingSword = false;
+  let hasHemodroneMask = false;
+  let hasAbominationPendant = false;
+  let hasAggd0Breaker = false;
+  let hasAggd0Armor = false;
+  let hasAggd0GearRing = false;
 
   if (equipment && typeof equipment === 'object') {
     Object.values(equipment).forEach(rawItem => {
       if (!rawItem) return;
-      // 구버전 세이브 아이템에 setKey/uniqueEffect 필드가 없더라도 ITEMS DB에서 안전하게 참조
       const dbItem = (typeof ITEMS !== 'undefined' && rawItem.id && ITEMS[rawItem.id]) ? ITEMS[rawItem.id] : rawItem;
       const setKey = rawItem.setKey || (dbItem && dbItem.setKey) || null;
       const itemId = rawItem.id || (dbItem && dbItem.id) || '';
@@ -165,17 +177,33 @@ function getActiveSetStatus(equipment = state.player.equipment) {
       if (itemId === 'suspicious_pendant') hasSuspiciousPendant = true;
       if (itemId === 'erik_red_leather_armor') hasErikArmor = true;
       if (itemId === 'sea_king_sword') hasSeaKingSword = true;
+      if (itemId === 'hemodrone_mask') hasHemodroneMask = true;
+      if (itemId === 'abomination_pendant') hasAbominationPendant = true;
+      if (itemId === 'aggd0_breaker') hasAggd0Breaker = true;
+      if (itemId === 'aggd0_reinforced_armor') hasAggd0Armor = true;
+      if (itemId === 'aggd0_gear_ring') hasAggd0GearRing = true;
     });
   }
 
   return {
     pirateCount: counts.pirate,
     vikingCount: counts.viking,
+    machineCount: counts.machine,
+    verdantCount: counts.verdant,
+    golemCount: counts.golem,
     pirate3Set: counts.pirate >= 3,
     viking3Set: counts.viking >= 3,
+    machine3Set: counts.machine >= 3,
+    verdant3Set: counts.verdant >= 3,
+    golem3Set: counts.golem >= 3,
     hasSuspiciousPendant,
     hasErikArmor,
-    hasSeaKingSword
+    hasSeaKingSword,
+    hasHemodroneMask,
+    hasAbominationPendant,
+    hasAggd0Breaker,
+    hasAggd0Armor,
+    hasAggd0GearRing
   };
 }
 
@@ -188,12 +216,13 @@ function getDerivedStats() {
   });
   const setStatus = getActiveSetStatus(p.equipment);
 
-  const maxHp = p.baseHp + eqs.reduce((s, e) => s + (e.hp || 0), 0);
+  let maxHp = p.baseHp + eqs.reduce((s, e) => s + (e.hp || 0), 0);
   let maxMp = p.baseMp + (p.level - 1) * 15 + eqs.reduce((s, e) => s + (e.mp || 0), 0);
   let atk = p.baseAtk + eqs.reduce((s, e) => s + (e.atk || 0), 0);
   let def = p.baseDef + eqs.reduce((s, e) => s + (e.def || 0), 0);
   let spd = p.baseSpd + eqs.reduce((s, e) => s + (e.spd || 0), 0);
-  let crit = Math.min(0.85, p.baseCrit + eqs.reduce((s, e) => s + (e.crit || 0), 0));
+  let crit = Math.min(0.95, p.baseCrit + eqs.reduce((s, e) => s + (e.crit || 0), 0));
+  let critDmgMult = 1.55;
 
   // 속성 추가 데미지 스탯 합산 (물/불/풀/강/독)
   const elementBonusDmg = (typeof createEmptyElementBonus === 'function')
@@ -212,6 +241,27 @@ function getDerivedStats() {
   if (setStatus.viking3Set) {
     atk = Math.round(atk * 1.20);
     def = Math.max(0, Math.round(def * 0.70));
+  }
+
+  // [기계 3세트 효과] 이동속도 15% 감소 대신 치명타 확률 +10%, 치명타 데미지 +10% 증가
+  if (setStatus.machine3Set) {
+    spd = Math.max(60, Math.round(spd * 0.85));
+    crit = Math.min(0.95, crit + 0.10);
+    critDmgMult = +(critDmgMult + 0.10).toFixed(2);
+  }
+
+  // [녹명 3세트 효과] 최대 체력·방어력 20% 감소 대신 공격 시 10% 확률 10초 녹광 및 독 속성 추가 데미지 5%
+  if (setStatus.verdant3Set) {
+    maxHp = Math.max(100, Math.round(maxHp * 0.80));
+    def = Math.max(0, Math.round(def * 0.80));
+    elementBonusDmg.poison = +(elementBonusDmg.poison + 0.05).toFixed(4);
+  }
+
+  // [골렘 3세트 효과] 이동속도 30% 감소(AGG-D0 기어 링 착용 시 15%로 완화) 대신 방어력 20% 증가 및 공격 시 5% 확률 5초 기절
+  if (setStatus.golem3Set) {
+    const slowMult = setStatus.hasAggd0GearRing ? 0.85 : 0.70;
+    spd = Math.max(60, Math.round(spd * slowMult));
+    def = Math.round(def * 1.20);
   }
 
   // [에리크의 붉은 가죽 갑옷 고유 효과] 기본 공격력(baseAtk) 10당 이동속도 1% 증가 (최대 50%)
@@ -258,6 +308,8 @@ function getDerivedStats() {
     def,
     spd,
     crit,
+    critDmgMult,
+    shieldMaxHp: setStatus.hasAggd0Armor ? Math.max(1, Math.round(maxHp * 0.25)) : 0,
     erikSpdBonusPct,
     expGoldBonusMult,
     elementBonusDmg,

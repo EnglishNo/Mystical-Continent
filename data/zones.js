@@ -45,11 +45,21 @@ const SAILING_DESTINATIONS = [
     sy: 400,
     unlockQuestId: 'main_20',
     desc: '신피타이리쿠 군도의 거대한 섬 도시 구역 「미나토마치」로 항해합니다.'
+  },
+  {
+    id: 'technoria_base_camp',
+    name: '⚙️ 테크노리아 베이스 캠프',
+    targetZoneId: 'technoria_base_camp',
+    sx: 1550,
+    sy: 340,
+    unlockQuestId: 'main_20',
+    minLevel: 20,
+    desc: '안개 너머에 드러난 고대 유적 섬 테크노리아 베이스 캠프로 항해합니다.'
   }
 ];
 
 function createWorldZones() {
-  return {
+  const zonesObj = {
     // =========================================================================
     // [1부 구역 1 ~ 12] 집 안 / 포레스트 타운 / 고블린·오크·발록 / 해변길 / 오션블루 타운
     // =========================================================================
@@ -956,4 +966,8 @@ function createWorldZones() {
       portals: []
     }
   };
+  if (typeof getTechnoriaZonesMap === 'function') {
+    return { ...zonesObj, ...getTechnoriaZonesMap() };
+  }
+  return zonesObj;
 }

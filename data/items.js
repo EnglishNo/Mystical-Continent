@@ -33,6 +33,35 @@ const EQUIPMENT_SETS = {
     superArmorOnAttack: true,
     basicAttackElement: 'steel',
     desc: '3세트 효과: 방어력이 30% 감소하는 대신 최종 공격력 20% 증가, 일반 공격에 강 속성 부여 및 공격 모션 중 피격 경직 무시(슈퍼 아머)'
+  },
+  machine: {
+    id: 'machine',
+    name: '기계 세트',
+    requiredCount: 3,
+    spdMult: 0.85,
+    critChanceBonus: 0.10,
+    critDmgBonus: 0.10,
+    desc: '3세트 효과: 이동속도가 15% 감소하는 대신 치명타 확률 +10%, 치명타 데미지 +10% 증가'
+  },
+  verdant: {
+    id: 'verdant',
+    name: '녹명 세트',
+    requiredCount: 3,
+    hpDefMult: 0.80,
+    verdantProcChance: 0.10,
+    verdantDurationSec: 10.0,
+    poisonBonusRatio: 0.05,
+    desc: '3세트 효과: 최대 체력과 방어력이 20% 감소하는 대신 공격 시 10% 확률로 10초간 녹광 상태이상 부여 및 독 속성 추가 데미지 5% 적용'
+  },
+  golem: {
+    id: 'golem',
+    name: '골렘 세트',
+    requiredCount: 3,
+    spdMult: 0.70,
+    defMult: 1.20,
+    stunProcChance: 0.05,
+    stunDurationSec: 5.0,
+    desc: '3세트 효과: 이동속도가 30% 감소하는 대신 방어력 20% 증가 및 공격 시 5% 확률로 5초간 기절 상태이상 부여'
   }
 };
 
@@ -70,6 +99,14 @@ const ITEMS = {
     warpTarget: 'minatomachi',
     price: 400,
     desc: '사용 시 신피타이리쿠 군도의 안전지대 타이리쿠쇼토노 오자토 「미나토마치」로 즉시 텔레포트합니다.'
+  },
+  warp_technoria: {
+    id: 'warp_technoria',
+    name: '⚙️ 테크노리아 워프석',
+    type: 'warp',
+    warpTarget: 'technoria_base_camp',
+    price: 450,
+    desc: '사용 시 안개 속 고대 섬의 안전지대 테크노리아 베이스 캠프로 즉시 텔레포트합니다.'
   },
 
   // 2. 회복 소비 아이템
@@ -313,7 +350,224 @@ const ITEMS = {
     desc: '오션블루 타운의 촌장 마리나가 남동생 제피르에게 주었던 소중한 유품 반지입니다.'
   },
 
-  // 8. v2.1 신규 칭호 아이템 3종 (인벤토리 '칭호' 탭 및 장비창 칭호 슬롯 장착)
+  // 8. v2.1 테크노리아 신규 세트 장비 3종 (기계 / 녹명 / 골렘)
+  machine_blade: {
+    id: 'machine_blade',
+    name: '고대 기어 블레이드',
+    type: 'weapon',
+    setKey: 'machine',
+    atk: 58,
+    crit: 0.14,
+    price: 2100,
+    desc: '공격력 +58, 치명타율 +14% (기계 세트 무기: 3세트 착용 시 이동속도 15% 감소 대신 치명타 확률과 치명타 데미지 각각 10% 증가)'
+  },
+  machine_plate: {
+    id: 'machine_plate',
+    name: '클록워크 합금 갑주',
+    type: 'armor',
+    setKey: 'machine',
+    def: 36,
+    hp: 310,
+    price: 2200,
+    desc: '방어력 +36, 최대 체력 +310 (기계 세트 방어구: 3세트 착용 시 이동속도 15% 감소 대신 치명타 확률과 치명타 데미지 각각 10% 증가)'
+  },
+  machine_core_ring: {
+    id: 'machine_core_ring',
+    name: '오버클록 기어 코어',
+    type: 'accessory',
+    setKey: 'machine',
+    atk: 34,
+    hp: 160,
+    crit: 0.14,
+    price: 2050,
+    desc: '공격력 +34, 최대 체력 +160, 치명타율 +14% (기계 세트 장신구: 3세트 착용 시 이동속도 15% 감소 대신 치명타 확률과 치명타 데미지 각각 10% 증가)'
+  },
+
+  verdant_scythe: {
+    id: 'verdant_scythe',
+    name: '녹광 침식 대낫',
+    type: 'weapon',
+    setKey: 'verdant',
+    atk: 74,
+    crit: 0.16,
+    elementBonusDmg: { poison: 0.05 },
+    price: 3200,
+    desc: '공격력 +74, 치명타율 +16%, 독 속성 추가 데미지 +5% (녹명 세트 무기: 3세트 착용 시 최대 체력과 방어력 20% 감소 대신 공격 시 10% 확률로 10초간 녹광 부여 및 독 속성 추가 데미지 5%)'
+  },
+  verdant_robe: {
+    id: 'verdant_robe',
+    name: '녹명 방사능 외투',
+    type: 'armor',
+    setKey: 'verdant',
+    def: 44,
+    hp: 380,
+    price: 3300,
+    desc: '방어력 +44, 최대 체력 +380 (녹명 세트 방어구: 3세트 착용 시 최대 체력과 방어력 20% 감소 대신 공격 시 10% 확률로 10초간 녹광 부여 및 독 속성 추가 데미지 5%)'
+  },
+  verdant_amulet: {
+    id: 'verdant_amulet',
+    name: '녹광석 결정 부적',
+    type: 'accessory',
+    setKey: 'verdant',
+    atk: 42,
+    hp: 200,
+    crit: 0.16,
+    price: 3100,
+    desc: '공격력 +42, 최대 체력 +200, 치명타율 +16% (녹명 세트 장신구: 3세트 착용 시 최대 체력과 방어력 20% 감소 대신 공격 시 10% 확률로 10초간 녹광 부여 및 독 속성 추가 데미지 5%)'
+  },
+
+  golem_hammer: {
+    id: 'golem_hammer',
+    name: '고대 골렘 파쇄 해머',
+    type: 'weapon',
+    setKey: 'golem',
+    atk: 88,
+    crit: 0.16,
+    price: 4600,
+    desc: '공격력 +88, 치명타율 +16% (골렘 세트 무기: 3세트 착용 시 이동속도 30% 감소 대신 방어력 20% 증가 및 공격 시 5% 확률로 5초간 기절 부여)'
+  },
+  golem_armor: {
+    id: 'golem_armor',
+    name: '티타늄 골렘 중갑',
+    type: 'armor',
+    setKey: 'golem',
+    def: 58,
+    hp: 480,
+    price: 4800,
+    desc: '방어력 +58, 최대 체력 +480 (골렘 세트 방어구: 3세트 착용 시 이동속도 30% 감소 대신 방어력 20% 증가 및 공격 시 5% 확률로 5초간 기절 부여)'
+  },
+  golem_core_amulet: {
+    id: 'golem_core_amulet',
+    name: '고대 동력로 링',
+    type: 'accessory',
+    setKey: 'golem',
+    atk: 48,
+    def: 24,
+    hp: 260,
+    price: 4500,
+    desc: '공격력 +48, 방어력 +24, 최대 체력 +260 (골렘 세트 장신구: 3세트 착용 시 이동속도 30% 감소 대신 방어력 20% 증가 및 공격 시 5% 확률로 5초간 기절 부여)'
+  },
+
+  // 9. v2.1 보스 고유 장비 5종
+  hemodrone_mask: {
+    id: 'hemodrone_mask',
+    name: '헤모드론의 흡혈침 마스크',
+    type: 'accessory',
+    setKey: 'machine',
+    atk: 40,
+    hp: 210,
+    crit: 0.16,
+    vampChance: 0.25,
+    vampRatio: 0.01,
+    price: 2900,
+    desc: '공격력 +40, 최대 체력 +210, 치명타율 +16% (기계 세트 장신구 취급 / 몬스터에게 피해를 입힐 때 25% 확률로 피해량의 1%만큼 체력 회복)'
+  },
+  abomination_pendant: {
+    id: 'abomination_pendant',
+    name: '어보미네이션 크리스탈 펜던트',
+    type: 'accessory',
+    setKey: 'verdant',
+    atk: 48,
+    hp: 250,
+    crit: 0.18,
+    elementBonusDmg: { poison: 0.08 },
+    quakeChance: 0.10,
+    quakeCdSec: 10.0,
+    price: 4200,
+    desc: '공격력 +48, 최대 체력 +250, 치명타율 +18%, 독 속성 추가 데미지 +8% (녹명 세트 장신구 취급 / 공격 시 10% 확률로 플레이어 중심 독 속성 지진을 일으켜 공격력 10% 피해 및 10초간 확정 녹광 부여, 재사용 대기시간 10초)'
+  },
+  aggd0_breaker: {
+    id: 'aggd0_breaker',
+    name: 'AGG-D0 브레이커',
+    type: 'weapon',
+    setKey: 'golem',
+    atk: 108,
+    crit: 0.22,
+    attackElement: 'steel',
+    elementBonusDmg: { steel: 0.10 },
+    price: 6800,
+    desc: '공격력 +108, 치명타율 +22%, 강 속성 추가 데미지 +10% (골렘 세트 무기 취급 / 일반 공격에 강 속성 부여 및 강 속성 추가 데미지 10% 적용)'
+  },
+  aggd0_reinforced_armor: {
+    id: 'aggd0_reinforced_armor',
+    name: 'AGG-D0 리인포스드 아머',
+    type: 'armor',
+    setKey: 'golem',
+    def: 72,
+    hp: 620,
+    atk: 24,
+    shieldMaxHpRatio: 0.25,
+    shieldRegenSec: 20.0,
+    price: 7000,
+    desc: '방어력 +72, 최대 체력 +620, 공격력 +24 (골렘 세트 방어구 취급 / 최대 체력의 25%에 해당하는 방어막 생성, 파괴 시 20초마다 재생성)'
+  },
+  aggd0_gear_ring: {
+    id: 'aggd0_gear_ring',
+    name: 'AGG-D0 기어 링',
+    type: 'accessory',
+    setKey: 'golem',
+    atk: 56,
+    def: 30,
+    hp: 320,
+    spd: 20,
+    crit: 0.18,
+    reduceGolemSlowTo: 0.15,
+    price: 6500,
+    desc: '공격력 +56, 방어력 +30, 최대 체력 +320, 이동속도 +20, 치명타율 +18% (골렘 세트 장신구 취급 / 골렘 3세트 효과의 이동속도 감소 폭을 30%에서 15%로 완화)'
+  },
+
+  // 10. v2.1 신규 제작·교환 재료 (바이킹의 수염 + 테크노리아 재료/증표)
+  viking_beard: {
+    id: 'viking_beard',
+    name: '바이킹의 수염',
+    type: 'material',
+    invCategory: 'general',
+    desc: '비어 케이브의 바이킹 몬스터에게서 얻을 수 있는 재료입니다. 10개를 모으면 대장간에서 바이킹 세트 장비를 제작할 수 있습니다.'
+  },
+  ancient_part: {
+    id: 'ancient_part',
+    name: '고대의 부품',
+    type: 'material',
+    invCategory: 'general',
+    desc: '기계 슬라임과 메카닉 모스키토에게서 얻을 수 있는 고대 유적 부품입니다. 10개를 모으면 기계 세트 장비를 제작할 수 있습니다.'
+  },
+  verdant_ore: {
+    id: 'verdant_ore',
+    name: '녹광석',
+    type: 'material',
+    invCategory: 'general',
+    desc: '녹광 좀비 종류에게서 얻을 수 있는 기이한 녹색 광석입니다. 10개를 모으면 녹명 세트 장비를 제작할 수 있습니다.'
+  },
+  golem_fragment: {
+    id: 'golem_fragment',
+    name: '골렘의 파편',
+    type: 'material',
+    invCategory: 'general',
+    desc: 'AGG-D 계열 골렘에게서 얻을 수 있는 단단한 합금 파편입니다. 10개를 모으면 골렘 세트 장비를 제작할 수 있습니다.'
+  },
+  hemodrone_emblem: {
+    id: 'hemodrone_emblem',
+    name: '헤모드론 퀸의 증표',
+    type: 'material',
+    invCategory: 'general',
+    desc: '헤모드론 퀸에게서 얻을 수 있는 전리품입니다. 3개를 모으면 대장간에서 헤모드론의 흡혈침 마스크로 교환할 수 있습니다.'
+  },
+  abomination_emblem: {
+    id: 'abomination_emblem',
+    name: '베놈 어보미네이션의 증표',
+    type: 'material',
+    invCategory: 'general',
+    desc: '베놈 어보미네이션에게서 얻을 수 있는 전리품입니다. 3개를 모으면 대장간에서 어보미네이션 크리스탈 펜던트로 교환할 수 있습니다.'
+  },
+  aggd0_emblem: {
+    id: 'aggd0_emblem',
+    name: 'AGG-D0의 증표',
+    type: 'material',
+    invCategory: 'general',
+    desc: '고대의 거대 골렘 AGG-D0에게서 얻을 수 있는 증표입니다. 3개를 모으면 대장간에서 AGG-D0 고유 장비로 교환할 수 있습니다.'
+  },
+
+  // 11. v2.1 신규 칭호 아이템 3종 (인벤토리 '칭호' 탭 및 장비창 칭호 슬롯 장착)
   title_adventure_start: {
     id: 'title_adventure_start',
     name: '모험의 여정 시작',
@@ -386,6 +640,17 @@ const SHOP_CATALOG_BY_TOWN = {
     'potion_elixir',
     'mithril_sword',
     'dragonscale_armor'
+  ],
+  technoria_base_camp: [
+    'warp_nearest_town',
+    'warp_forest_town',
+    'warp_oceanblue_town',
+    'warp_minatomachi',
+    'warp_technoria',
+    'potion_hp',
+    'potion_elixir',
+    'mithril_sword',
+    'dragonscale_armor'
   ]
 };
 
@@ -393,6 +658,7 @@ const SHOP_CATALOG_BY_TOWN = {
 const SHOP_CATALOG = SHOP_CATALOG_BY_TOWN.forest_town;
 
 function getShopCatalogForZone(zoneId) {
+  if (zoneId === 'technoria_base_camp') return SHOP_CATALOG_BY_TOWN.technoria_base_camp;
   if (zoneId === 'minatomachi') return SHOP_CATALOG_BY_TOWN.minatomachi;
   if (zoneId === 'oceanblue_town') return SHOP_CATALOG_BY_TOWN.oceanblue_town;
   return SHOP_CATALOG_BY_TOWN.forest_town;
@@ -447,5 +713,146 @@ const CRAFT_RECIPES = [
     materialCount: 3,
     category: 'exchange',
     desc: '세라피리아의 증표 3개로 해왕의 검(보스 고유 무기)을 교환합니다.'
+  },
+  // v2.1 바이킹 세트 제작 (바이킹의 수염 10개)
+  {
+    id: 'craft_viking_battleaxe',
+    resultItemId: 'viking_battleaxe',
+    materialItemId: 'viking_beard',
+    materialCount: 10,
+    category: 'craft',
+    desc: '바이킹의 수염 10개로 발할라 광전사의 전투도끼(바이킹 세트 무기)를 제작합니다.'
+  },
+  {
+    id: 'craft_viking_armor',
+    resultItemId: 'viking_armor',
+    materialItemId: 'viking_beard',
+    materialCount: 10,
+    category: 'craft',
+    desc: '바이킹의 수염 10개로 서리늑대 전사의 중갑(바이킹 세트 방어구)을 제작합니다.'
+  },
+  {
+    id: 'craft_viking_horn_ring',
+    resultItemId: 'viking_horn_ring',
+    materialItemId: 'viking_beard',
+    materialCount: 10,
+    category: 'craft',
+    desc: '바이킹의 수염 10개로 북해 투사의 뿔 반지(바이킹 세트 장신구)를 제작합니다.'
+  },
+  // v2.1 테크노리아 기계 세트 제작 (고대의 부품 10개)
+  {
+    id: 'craft_machine_blade',
+    resultItemId: 'machine_blade',
+    materialItemId: 'ancient_part',
+    materialCount: 10,
+    category: 'craft',
+    desc: '고대의 부품 10개로 고대 기어 블레이드(기계 세트 무기)를 제작합니다.'
+  },
+  {
+    id: 'craft_machine_plate',
+    resultItemId: 'machine_plate',
+    materialItemId: 'ancient_part',
+    materialCount: 10,
+    category: 'craft',
+    desc: '고대의 부품 10개로 클록워크 합금 갑주(기계 세트 방어구)를 제작합니다.'
+  },
+  {
+    id: 'craft_machine_core_ring',
+    resultItemId: 'machine_core_ring',
+    materialItemId: 'ancient_part',
+    materialCount: 10,
+    category: 'craft',
+    desc: '고대의 부품 10개로 오버클록 기어 코어(기계 세트 장신구)를 제작합니다.'
+  },
+  // v2.1 테크노리아 녹명 세트 제작 (녹광석 10개)
+  {
+    id: 'craft_verdant_scythe',
+    resultItemId: 'verdant_scythe',
+    materialItemId: 'verdant_ore',
+    materialCount: 10,
+    category: 'craft',
+    desc: '녹광석 10개로 녹광 침식 대낫(녹명 세트 무기)을 제작합니다.'
+  },
+  {
+    id: 'craft_verdant_robe',
+    resultItemId: 'verdant_robe',
+    materialItemId: 'verdant_ore',
+    materialCount: 10,
+    category: 'craft',
+    desc: '녹광석 10개로 녹명 방사능 외투(녹명 세트 방어구)를 제작합니다.'
+  },
+  {
+    id: 'craft_verdant_amulet',
+    resultItemId: 'verdant_amulet',
+    materialItemId: 'verdant_ore',
+    materialCount: 10,
+    category: 'craft',
+    desc: '녹광석 10개로 녹광석 결정 부적(녹명 세트 장신구)을 제작합니다.'
+  },
+  // v2.1 테크노리아 골렘 세트 제작 (골렘의 파편 10개)
+  {
+    id: 'craft_golem_hammer',
+    resultItemId: 'golem_hammer',
+    materialItemId: 'golem_fragment',
+    materialCount: 10,
+    category: 'craft',
+    desc: '골렘의 파편 10개로 고대 골렘 파쇄 해머(골렘 세트 무기)를 제작합니다.'
+  },
+  {
+    id: 'craft_golem_armor',
+    resultItemId: 'golem_armor',
+    materialItemId: 'golem_fragment',
+    materialCount: 10,
+    category: 'craft',
+    desc: '골렘의 파편 10개로 티타늄 골렘 중갑(골렘 세트 방어구)을 제작합니다.'
+  },
+  {
+    id: 'craft_golem_core_amulet',
+    resultItemId: 'golem_core_amulet',
+    materialItemId: 'golem_fragment',
+    materialCount: 10,
+    category: 'craft',
+    desc: '골렘의 파편 10개로 고대 동력로 링(골렘 세트 장신구)을 제작합니다.'
+  },
+  // v2.1 테크노리아 보스 전리품 교환 (증표 3개)
+  {
+    id: 'exchange_hemodrone_mask',
+    resultItemId: 'hemodrone_mask',
+    materialItemId: 'hemodrone_emblem',
+    materialCount: 3,
+    category: 'exchange',
+    desc: '헤모드론 퀸의 증표 3개로 헤모드론의 흡혈침 마스크(기계 세트 장신구)를 교환합니다.'
+  },
+  {
+    id: 'exchange_abomination_pendant',
+    resultItemId: 'abomination_pendant',
+    materialItemId: 'abomination_emblem',
+    materialCount: 3,
+    category: 'exchange',
+    desc: '베놈 어보미네이션의 증표 3개로 어보미네이션 크리스탈 펜던트(녹명 세트 장신구)를 교환합니다.'
+  },
+  {
+    id: 'exchange_aggd0_breaker',
+    resultItemId: 'aggd0_breaker',
+    materialItemId: 'aggd0_emblem',
+    materialCount: 3,
+    category: 'exchange',
+    desc: 'AGG-D0의 증표 3개로 AGG-D0 브레이커(골렘 세트 무기)를 교환합니다.'
+  },
+  {
+    id: 'exchange_aggd0_reinforced_armor',
+    resultItemId: 'aggd0_reinforced_armor',
+    materialItemId: 'aggd0_emblem',
+    materialCount: 3,
+    category: 'exchange',
+    desc: 'AGG-D0의 증표 3개로 AGG-D0 리인포스드 아머(골렘 세트 방어구)를 교환합니다.'
+  },
+  {
+    id: 'exchange_aggd0_gear_ring',
+    resultItemId: 'aggd0_gear_ring',
+    materialItemId: 'aggd0_emblem',
+    materialCount: 3,
+    category: 'exchange',
+    desc: 'AGG-D0의 증표 3개로 AGG-D0 기어 링(골렘 세트 장신구)을 교환합니다.'
   }
 ];

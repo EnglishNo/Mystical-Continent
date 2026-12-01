@@ -70,43 +70,7 @@ function drawSubcultureSDCharacter(g, cfg) {
     g.restore();
   }
 
-  // 2. 망토 / 코트 뒷자락
-  if (capeColor) {
-    g.save();
-    const capeDark = shadeHexColor(capeColor, -0.48);
-    const capeGrad = g.createLinearGradient(34, 48, 94, 108);
-    capeGrad.addColorStop(0, capeColor);
-    capeGrad.addColorStop(0.55, shadeHexColor(capeColor, -0.22));
-    capeGrad.addColorStop(1, capeDark);
-    g.fillStyle = capeGrad;
-    g.strokeStyle = clothLine;
-    g.lineWidth = 1.5;
-    const capeSpread = isViking ? 5 : (isGlamorous ? 3 : 0);
-    g.beginPath();
-    g.moveTo(49 - capeSpread * 0.5, 50);
-    g.bezierCurveTo(36 - capeSpread, 70, 33 - capeSpread, 92, 36 - capeSpread, 106);
-    g.quadraticCurveTo(64, 111, 92 + capeSpread, 106);
-    g.bezierCurveTo(95 + capeSpread, 92, 92 + capeSpread, 70, 79 + capeSpread * 0.5, 50);
-    g.closePath();
-    g.fill();
-    g.stroke();
-
-    g.fillStyle = 'rgba(9, 13, 22, 0.28)';
-    g.beginPath();
-    g.moveTo(53, 56); g.lineTo(44 - capeSpread * 0.5, 105); g.lineTo(52, 106); g.closePath();
-    g.moveTo(75, 56); g.lineTo(76, 106); g.lineTo(84 + capeSpread * 0.5, 105); g.closePath();
-    g.fill();
-
-    g.strokeStyle = trimGold;
-    g.lineWidth = 1.1;
-    g.beginPath();
-    g.moveTo(39 - capeSpread, 103.5);
-    g.quadraticCurveTo(64, 107.5, 89 + capeSpread, 103.5);
-    g.stroke();
-    g.restore();
-  }
-
-  // 3. 후면 헤어
+  // 2. 후면 헤어 (망토 뒤쪽 레이어)
   g.save();
   const backHairGrad = g.createLinearGradient(40, 20, 88, 96);
   backHairGrad.addColorStop(0, hairShade);
@@ -121,13 +85,10 @@ function drawSubcultureSDCharacter(g, cfg) {
       const waveWiden = isGlamorous ? 4 : 0;
       g.beginPath();
       g.moveTo(43, 27);
-      g.bezierCurveTo(31 - waveWiden, 46, 29 - waveWiden, 74, 36 - waveWiden, 98);
-      g.lineTo(42 - waveWiden * 0.5, 90);
-      g.lineTo(46, 98);
-      g.quadraticCurveTo(64, 103, 82, 98);
-      g.lineTo(86 + waveWiden * 0.5, 90);
-      g.lineTo(92 + waveWiden, 98);
-      g.bezierCurveTo(99 + waveWiden, 74, 97 + waveWiden, 46, 85, 27);
+      g.bezierCurveTo(32 - waveWiden, 46, 31 - waveWiden, 72, 37 - waveWiden, 94);
+      g.quadraticCurveTo(50, 99, 64, 98);
+      g.quadraticCurveTo(78, 99, 91 + waveWiden, 94);
+      g.bezierCurveTo(97 + waveWiden, 72, 96 + waveWiden, 46, 85, 27);
       g.closePath();
       g.fill();
       g.stroke();
@@ -235,6 +196,42 @@ function drawSubcultureSDCharacter(g, cfg) {
     g.stroke();
   }
   g.restore();
+
+  // 3. 망토 / 코트 뒷자락 (후면 헤어 앞에 배치하여 자연스럽게 덮이도록)
+  if (capeColor) {
+    g.save();
+    const capeDark = shadeHexColor(capeColor, -0.48);
+    const capeGrad = g.createLinearGradient(34, 48, 94, 108);
+    capeGrad.addColorStop(0, capeColor);
+    capeGrad.addColorStop(0.55, shadeHexColor(capeColor, -0.22));
+    capeGrad.addColorStop(1, capeDark);
+    g.fillStyle = capeGrad;
+    g.strokeStyle = clothLine;
+    g.lineWidth = 1.5;
+    const capeSpread = isViking ? 5 : (isGlamorous ? 3 : 0);
+    g.beginPath();
+    g.moveTo(49 - capeSpread * 0.5, 50);
+    g.bezierCurveTo(36 - capeSpread, 70, 33 - capeSpread, 92, 36 - capeSpread, 106);
+    g.quadraticCurveTo(64, 111, 92 + capeSpread, 106);
+    g.bezierCurveTo(95 + capeSpread, 92, 92 + capeSpread, 70, 79 + capeSpread * 0.5, 50);
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    g.fillStyle = 'rgba(9, 13, 22, 0.28)';
+    g.beginPath();
+    g.moveTo(53, 56); g.lineTo(44 - capeSpread * 0.5, 105); g.lineTo(52, 106); g.closePath();
+    g.moveTo(75, 56); g.lineTo(76, 106); g.lineTo(84 + capeSpread * 0.5, 105); g.closePath();
+    g.fill();
+
+    g.strokeStyle = trimGold;
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.moveTo(39 - capeSpread, 103.5);
+    g.quadraticCurveTo(64, 107.5, 89 + capeSpread, 103.5);
+    g.stroke();
+    g.restore();
+  }
 
   // 4. 하체 및 각반/부츠 렌더링
   if (isFemale) {

@@ -1,12 +1,13 @@
 function getHD64Sprite(type, flash = false, genderOverride = null) {
   const genderKey = genderOverride || ((typeof state !== 'undefined' && state.player && state.player.gender) ? state.player.gender : 'male');
   const isPlayerClass = (type === 'knight' || type === 'mage' || type === 'ranger');
-  const isBossSprite = ['boss', 'boss_dragon', 'boss_balrog', 'boss_erik', 'boss_seraphiria'].includes(type);
-  const cacheKey = `${type}_${isPlayerClass ? genderKey : 'fixed'}_${flash ? 1 : 0}_512v21`;
+  const isBossSprite = ['boss', 'boss_dragon', 'boss_balrog', 'boss_erik', 'boss_seraphiria', 'boss_hemodrone', 'boss_abomination', 'boss_agg_d0', 'boss_agg_d0_arm', 'boss_agg_d0_arm_left', 'boss_agg_d0_arm_right'].includes(type);
+  const isColossalBoss = (type === 'boss_agg_d0' || type === 'boss_agg_d0_arm' || type === 'boss_agg_d0_arm_left' || type === 'boss_agg_d0_arm_right');
+  const cacheKey = `${type}_${isPlayerClass ? genderKey : 'fixed'}_${flash ? 1 : 0}_${isColossalBoss ? '1024' : '512'}v21_9`;
   if (hdSpriteCache[cacheKey]) return hdSpriteCache[cacheKey];
 
-  // 512×512 고밀도 도트 버퍼로 렌더링하여 보스방(에리크/세라피리아/발록) 진입 시 동기 셰이더 렉/멈춤 현상을 원천 방지
-  const size = 512;
+  // 초대형 거신 보스(AGG-D0 본체/양팔)는 2048×2048 초고해상도 버퍼(기존 512×512 대비 16배 픽셀 밀도), 일반 스프라이트는 512×512 고밀도 버퍼 사용
+  const size = isColossalBoss ? 1024 : 512;
   const scaleFactor = size / 128;
   const off = document.createElement('canvas');
   off.width = size;
@@ -436,8 +437,9 @@ function getHD64Sprite(type, flash = false, genderOverride = null) {
   // - 오크 4종: 우람한 근육과 흉터, 거대한 하관과 부러진 엄니, 핏발 선 안광, 위압적인 중갑/도끼/주술 장비
   // - 보스 발록: 용암 혈관이 흐르는 악마 날개와 마그마 흉갑 코어, 화염 대검을 든 압도적 마왕 포스
   else if (type === 'slime') {
-    // 1) 바닥 그림자 & 젤리 반사광
-    drawRoundPart(g, 64, 108, 38, 9, 0, 'rgba(6, 78, 59, 0.38)', null, 0);
+    // 지면 완전 밀착 정렬 (+14px)
+    g.save();
+    g.translate(0, 14);
 
     // 2) 외곽 말랑한 젤리 바디 (물방울처럼 위가 살짝 솟은 귀여운 실루엣 + 3D 서브서피스 스캐터링 그라데이션)
     g.save();
@@ -525,6 +527,7 @@ function getHD64Sprite(type, flash = false, genderOverride = null) {
     g.quadraticCurveTo(61.5, 80.5, 64, 78);
     g.quadraticCurveTo(66.5, 80.5, 69, 77.5);
     g.stroke();
+    g.restore();
     g.restore();
   }
   else if (type === 'goblin' || type === 'goblin_archer' || type === 'goblin_brute' || type === 'goblin_shaman') {
@@ -1402,14 +1405,7 @@ function getHD64Sprite(type, flash = false, genderOverride = null) {
     // [고밀도 보스 도트] 해적들의 여왕 『해왕』 세라피리아 더 파이럿 (Lv.27 보스)
     //  - 성숙하고 글래머한 '누님' 캐릭터 속성에 맞춘 E컵 글래머 실루엣 & [해왕의 검] 오라
     // =========================================================================
-    const seaAura = g.createRadialGradient(64, 112, 8, 64, 112, 56);
-    seaAura.addColorStop(0, 'rgba(14, 165, 233, 0.72)');
-    seaAura.addColorStop(0.5, 'rgba(236, 72, 153, 0.45)');
-    seaAura.addColorStop(1, 'rgba(14, 165, 233, 0)');
-    g.fillStyle = seaAura;
-    g.beginPath();
-    g.ellipse(64, 112, 56, 14, 0, 0, Math.PI * 2);
-    g.fill();
+    // 발밑 원형 오라 제거 (일반 그림자만 유지)
 
     drawSubcultureSDCharacter(g, {
       gender: 'female',
@@ -2350,6 +2346,582 @@ function getHD64Sprite(type, flash = false, genderOverride = null) {
     drawRoundedRectPath(g, 91, 41, 10, 14, 3, '#fef08a', '#b45309', 1.4);
   }
 
+
+  // ==========================================================================
+  // [v2.1 테크노리아 신규 몬스터 · 보스 3종 고퀄리티 리디자인 도트 스프라이트]
+  // ==========================================================================
+  else if (type === 'mech_slime') {
+    // 젤리 슬라임 몸체 내부에 고대 톱니바퀴·회로기판·볼트·전선을 흡수한 형태 (지면 완전 밀착 정렬)
+    g.save();
+    g.translate(0, 27);
+    // 반투명 청록·에메랄드 슬라임 외피
+    const slGrad = g.createRadialGradient(54, 54, 6, 64, 72, 40);
+    slGrad.addColorStop(0, 'rgba(125, 211, 252, 0.90)');
+    slGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.78)');
+    slGrad.addColorStop(1, 'rgba(14, 116, 144, 0.92)');
+    g.fillStyle = slGrad;
+    g.strokeStyle = '#083344';
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.moveTo(28, 86);
+    g.quadraticCurveTo(24, 46, 64, 38);
+    g.quadraticCurveTo(104, 46, 100, 86);
+    g.quadraticCurveTo(64, 100, 28, 86);
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    // 몸체 내부에 흡수된 톱니바퀴 2개 (반투명 젤리 안쪽)
+    const drawInnerGear = (cx, cy, r, col) => {
+      g.save();
+      g.translate(cx, cy);
+      g.fillStyle = col;
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.4;
+      for (let t = 0; t < 8; t++) {
+        g.save();
+        g.rotate((Math.PI * 2 * t) / 8);
+        g.fillRect(-2.5, -r - 3, 5, 6);
+        g.restore();
+      }
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#0f172a';
+      g.beginPath(); g.arc(0, 0, r * 0.38, 0, Math.PI * 2); g.fill();
+      g.restore();
+    };
+    drawInnerGear(49, 76, 9, '#94a3b8');
+    drawInnerGear(79, 78, 7, '#cbd5e1');
+    // 내부에 떠다니는 회로 칩 & 구리 전선
+    drawRoundedRectPath(g, 56, 56, 16, 11, 2, '#166534', '#052e16', 1.2);
+    g.strokeStyle = '#fbbf24'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(42, 66); g.lineTo(56, 62); g.lineTo(72, 65); g.lineTo(84, 72); g.stroke();
+    // 머리 위로 튀어나온 안테나 볼트
+    drawRoundedRectPath(g, 74, 30, 5, 13, 2, '#64748b', '#0f172a', 1.4);
+    drawRoundPart(g, 76, 28, 4.5, 4.5, 0, '#fde047', '#0f172a', 1.2);
+    // 슬라임 눈 (하나는 젤리 눈, 하나는 기계 렌즈)
+    drawRoundPart(g, 51, 56, 4.5, 5, 0, '#0f172a', null, 0);
+    drawRoundPart(g, 50, 54, 1.8, 1.8, 0, '#ffffff', null, 0);
+    drawRoundPart(g, 75, 56, 5.5, 5.5, 0, '#1e293b', '#e2e8f0', 1.5);
+    drawRoundPart(g, 75, 56, 2.8, 2.8, 0, '#f43f5e', null, 0);
+    // 젤리 광택 하이라이트
+    drawRoundPart(g, 46, 48, 8, 4, -0.4, 'rgba(255,255,255,0.65)', null, 0);
+    g.restore();
+  }
+  else if (type === 'mech_mosquito' || type === 'boss_hemodrone') {
+    // 실제 모기처럼 가늘고 긴 6개 관절 다리·주사기형 흡혈침·마디 복부·겹눈 센서를 지닌 기괴한 기계 모기
+    const isQ = type === 'boss_hemodrone';
+    const armorCol = isQ ? '#4c0519' : '#334155';
+    const trimCol  = isQ ? '#fb7185' : '#94a3b8';
+    const tankCol  = isQ ? '#e11d48' : '#0284c7';
+    // 6개의 가늘고 꺾인 곤충형 금속 다리 (좌우 3쌍)
+    g.strokeStyle = '#0f172a';
+    g.lineWidth = isQ ? 3.2 : 2.4;
+    const legPairs = [
+      [[54, 58, 30, 44, 18, 66], [74, 58, 98, 44, 110, 66]],
+      [[54, 66, 26, 66, 16, 94], [74, 66, 102, 66, 112, 94]],
+      [[56, 74, 34, 88, 24, 112], [72, 74, 94, 88, 104, 112]]
+    ];
+    legPairs.forEach(pair => pair.forEach(([x1, y1, x2, y2, x3, y3]) => {
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.stroke();
+      g.fillStyle = trimCol;
+      g.beginPath(); g.arc(x2, y2, 2.5, 0, Math.PI * 2); g.fill();
+    }));
+    // 얇고 긴 모기 날개 + 기계 날개맥
+    const drawWing = (dir) => {
+      g.save();
+      g.translate(64, 52);
+      g.rotate(dir * 0.42);
+      g.fillStyle = isQ ? 'rgba(254, 205, 211, 0.42)' : 'rgba(186, 230, 253, 0.42)';
+      g.strokeStyle = '#1e293b';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.ellipse(dir * (isQ ? 30 : 24), -8, isQ ? 30 : 24, isQ ? 9 : 7, dir * -0.15, 0, Math.PI * 2);
+      g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(51, 65, 85, 0.7)'; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(dir * (isQ ? 52 : 42), -10); g.stroke();
+      g.restore();
+    };
+    drawWing(-1); drawWing(1);
+    if (isQ) {
+      g.save(); g.translate(0, 10); drawWing(-1); drawWing(1); g.restore();
+    }
+    // 마디가 나뉜 혈액/에너지 탱크 복부
+    for (let seg = 0; seg < 4; seg++) {
+      const sy = 68 + seg * (isQ ? 10 : 8);
+      const sr = (isQ ? 14 : 10) - seg * 1.8;
+      drawRoundPart(g, 64, sy, sr, isQ ? 7 : 5.5, 0, seg % 2 === 0 ? tankCol : armorCol, '#0f172a', 1.8);
+    }
+    // 기계 흉부 장갑
+    drawRoundPart(g, 64, 54, isQ ? 16 : 12, isQ ? 14 : 11, 0, armorCol, '#0f172a', 2.2);
+    // 머리 + 거대한 붉은 복안(겹눈) 센서 + 더듬이
+    drawRoundPart(g, 64, 36, isQ ? 12 : 9, isQ ? 10 : 8, 0, '#1e293b', '#0f172a', 2.0);
+    drawRoundPart(g, 57, 36, isQ ? 5.5 : 4.2, isQ ? 6.5 : 5, -0.2, '#ef4444', '#0f172a', 1.3);
+    drawRoundPart(g, 71, 36, isQ ? 5.5 : 4.2, isQ ? 6.5 : 5, 0.2, '#ef4444', '#0f172a', 1.3);
+    // 깃털형 금속 더듬이
+    g.strokeStyle = trimCol; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(58, 28); g.lineTo(46, 16); g.moveTo(70, 28); g.lineTo(82, 16); g.stroke();
+    // 길고 날카로운 금속 주사기형 흡혈침
+    g.fillStyle = '#e2e8f0'; g.strokeStyle = '#0f172a'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(61, 43); g.lineTo(67, 43); g.lineTo(64, isQ ? 116 : 106); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#f43f5e'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(64, 46); g.lineTo(64, isQ ? 104 : 94); g.stroke();
+  }
+  else if (type === 'verdant_zombie' || type === 'verdant_zombie_mutated' || type === 'verdant_zombie_eroded' || type === 'boss_abomination') {
+    // 썩은 회록색 피부, 드러난 갈비뼈, 뒤틀린 턱, 흐르는 녹색 독액, 살을 뚫고 자란 녹광석 결정
+    const isBoss = type === 'boss_abomination';
+    const isEroded = type === 'verdant_zombie_eroded' || isBoss;
+    const isMutated = type === 'verdant_zombie_mutated';
+    const skin = isEroded ? '#3f5c45' : (isMutated ? '#4d6b47' : '#657a5a');
+    const rotShade = '#1e2e20';
+    // 지면 밀착 정렬 (+8px) & 바닥 녹색 독액 웅덩이
+    g.save();
+    g.translate(0, 8);
+    g.fillStyle = 'rgba(34, 197, 94, 0.28)';
+    g.beginPath(); g.ellipse(64, 108, isBoss ? 38 : 24, 7, 0, 0, Math.PI * 2); g.fill();
+    // 뒤틀리고 찢어진 하체/방호복
+    drawRoundedRectPath(g, 46, 82, 14, 24, 4, '#27272a', '#090d16', 1.8);
+    drawRoundedRectPath(g, 68, 80, 14, 26, 4, '#27272a', '#090d16', 1.8);
+    // 구부정하고 흉측한 상체 + 드러난 갈비뼈
+    drawRoundedRectPath(g, isBoss ? 30 : 40, 48, isBoss ? 68 : 48, 40, 10, '#363b36', '#090d16', 2.4);
+    drawRoundedRectPath(g, 48, 56, 32, 24, 5, '#450a0a', '#090d16', 1.4);
+    // 갈비뼈 3줄
+    g.fillStyle = '#d6d3d1';
+    for (let r = 0; r < 3; r++) {
+      g.fillRect(51, 59 + r * 7, 11, 3);
+      g.fillRect(66, 59 + r * 7, 11, 3);
+    }
+    // 앞으로 축 늘어진 좀비 양팔과 긴 손톱
+    drawRoundedRectPath(g, isBoss ? 14 : 24, 52, 16, 38, 6, skin, '#090d16', 2.0);
+    drawRoundedRectPath(g, isBoss ? 98 : 88, 56, 16, 34, 6, skin, '#090d16', 2.0);
+    g.fillStyle = '#bef264';
+    g.fillRect(isBoss ? 16 : 26, 88, 3, 7); g.fillRect(isBoss ? 22 : 32, 89, 3, 7);
+    g.fillRect(isBoss ? 100 : 90, 88, 3, 7); g.fillRect(isBoss ? 106 : 96, 89, 3, 7);
+    // 비대칭으로 기울어진 좀비 머리 + 텅 빈 눈구멍 + 찢어진 입과 이빨
+    g.save();
+    g.translate(64, 36);
+    g.rotate(isBoss ? -0.06 : 0.12);
+    drawRoundPart(g, 0, 0, isBoss ? 24 : 18, isBoss ? 22 : 17, 0, skin, rotShade, 2.4);
+    // 움푹 패인 어두운 눈구멍 & 기괴한 형광 동공
+    drawRoundPart(g, -7, -2, 5.5, 6, 0, '#090d16', null, 0);
+    drawRoundPart(g, 7, -3, 4.8, 5.5, 0, '#090d16', null, 0);
+    drawRoundPart(g, -7, -2, 2.2, 2.2, 0, '#a3e635', null, 0);
+    drawRoundPart(g, 7, -3, 2.0, 2.0, 0, '#a3e635', null, 0);
+    // 벌어진 턱과 불규칙한 이빨 + 흘러내리는 녹색 점액
+    drawRoundedRectPath(g, -9, 6, 18, 9, 3, '#1c1917', '#090d16', 1.4);
+    g.fillStyle = '#e7e5e4';
+    g.fillRect(-7, 6, 3, 4); g.fillRect(-1, 6, 3, 3); g.fillRect(4, 6, 3, 4);
+    g.fillRect(-5, 11, 3, 4); g.fillRect(2, 11, 3, 4);
+    g.fillStyle = '#4ade80';
+    g.fillRect(5, 13, 3, 9); g.fillRect(-6, 14, 2, 6);
+    g.restore();
+    // 어깨·머리를 뚫고 솟아난 형광 녹광석 결정
+    const drawSpike = (x1, y1, x2, y2, x3, y3, col) => {
+      g.fillStyle = col; g.strokeStyle = '#052e16'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.closePath(); g.fill(); g.stroke();
+    };
+    drawSpike(36, 52, 22, 22, 48, 44, '#22c55e');
+    drawSpike(88, 50, 106, 20, 78, 42, isBoss ? '#a855f7' : '#4ade80');
+    if (isMutated || isEroded) {
+      drawSpike(58, 22, 68, 4, 74, 24, '#4ade80');
+    }
+    if (isBoss) {
+      drawSpike(24, 66, 6, 46, 32, 74, '#a855f7');
+      drawSpike(104, 66, 122, 46, 96, 74, '#4ade80');
+    }
+    g.restore();
+  }
+  else if (type === 'agg_d1' || type === 'agg_d2' || type === 'agg_d3') {
+    // 고대 초문명 최첨단 하이테크 메카 골렘 (티타늄 다층 장갑 + 네온 플라즈마 코어 + 광학 바이저 + 어깨 실드 핀)
+    const tier = type === 'agg_d3' ? 3 : (type === 'agg_d2' ? 2 : 1);
+    const coreCol = tier === 3 ? '#f43f5e' : (tier === 2 ? '#f59e0b' : '#38bdf8');
+    const plateMain = tier === 3 ? '#1e293b' : (tier === 2 ? '#334155' : '#475569');
+    const plateLight = tier === 3 ? '#475569' : '#cbd5e1';
+    // 지면 밀착 정렬 (+6px)
+    g.save();
+    g.translate(0, 6);
+    // 기계 다리 + 무릎 유압 피스톤
+    drawRoundedRectPath(g, 42, 82, 16, 28, 4, plateMain, '#090d16', 2.0);
+    drawRoundedRectPath(g, 70, 82, 16, 28, 4, plateMain, '#090d16', 2.0);
+    drawRoundedRectPath(g, 45, 90, 10, 5, 2, coreCol, '#090d16', 1.0);
+    drawRoundedRectPath(g, 73, 90, 10, 5, 2, coreCol, '#090d16', 1.0);
+    // 각진 역삼각형 최첨단 흉부 장갑
+    g.fillStyle = plateMain; g.strokeStyle = '#090d16'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(30, 40); g.lineTo(98, 40); g.lineTo(86, 84); g.lineTo(42, 84); g.closePath(); g.fill(); g.stroke();
+    // 밝은 티타늄 전면 아머 플레이트
+    g.fillStyle = plateLight;
+    g.beginPath(); g.moveTo(38, 44); g.lineTo(90, 44); g.lineTo(82, 66); g.lineTo(46, 66); g.closePath(); g.fill();
+    // 중앙 고출력 플라즈마 코어 리액터
+    g.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    g.beginPath(); g.arc(64, 62, 15, 0, Math.PI * 2); g.fill();
+    drawRoundPart(g, 64, 62, 10, 10, 0, '#090d16', coreCol, 2.2);
+    drawRoundPart(g, 64, 62, 5.5, 5.5, 0, coreCol, null, 0);
+    drawRoundPart(g, 64, 62, 2.4, 2.4, 0, '#ffffff', null, 0);
+    // 어깨 하이테크 부스터 실드 핀 (좌우)
+    g.fillStyle = plateLight; g.strokeStyle = '#090d16'; g.lineWidth = 2.0;
+    g.beginPath(); g.moveTo(16, 42); g.lineTo(34, 30); g.lineTo(36, 56); g.lineTo(18, 56); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(112, 42); g.lineTo(94, 30); g.lineTo(92, 56); g.lineTo(110, 56); g.closePath(); g.fill(); g.stroke();
+    // 중무장 양팔 + 에너지 블레이드/캐논
+    drawRoundedRectPath(g, 18, 54, 15, 34, 4, plateMain, '#090d16', 2.0);
+    drawRoundedRectPath(g, 95, 54, 15, 34, 4, plateMain, '#090d16', 2.0);
+    drawRoundedRectPath(g, 21, 70, 9, 14, 2, coreCol, '#090d16', 1.2);
+    drawRoundedRectPath(g, 98, 70, 9, 14, 2, coreCol, '#090d16', 1.2);
+    // 날렵한 메카 헤드 + 발광 광학 바이저 + V자 안테나
+    drawRoundedRectPath(g, 48, 18, 32, 22, 6, plateLight, '#090d16', 2.2);
+    drawRoundedRectPath(g, 52, 26, 24, 7, 3, '#090d16', coreCol, 1.8);
+    g.fillStyle = coreCol; g.fillRect(55, 28, 18, 3);
+    g.strokeStyle = coreCol; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(64, 18); g.lineTo(52, 8); g.moveTo(64, 18); g.lineTo(76, 8); g.stroke();
+    g.restore();
+  }
+  else if (type === 'boss_agg_d0') {
+    // 궁극의 고대 수호 거신 AGG-D0 (2048×2048 초고밀도 아키텍처 — 요새급 티타늄 섀시, 다중 방열핀, 붉은 AI 통제 모니터, 임계 우라늄 원자로 코어)
+    // 1. 후면 거대 에너지 헤일로 링 & 고출력 방열 안테나
+    const haloGrad = g.createRadialGradient(64, 56, 18, 64, 56, 62);
+    haloGrad.addColorStop(0, 'rgba(239, 68, 68, 0.22)');
+    haloGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.14)');
+    haloGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    g.fillStyle = haloGrad;
+    g.beginPath(); g.arc(64, 56, 62, 0, Math.PI * 2); g.fill();
+
+    // 상단 왕관형 통신/제어 안테나 어레이
+    g.strokeStyle = '#94a3b8'; g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(42, 16); g.lineTo(36, 4); g.moveTo(86, 16); g.lineTo(92, 4);
+    g.moveTo(54, 14); g.lineTo(51, 5); g.moveTo(74, 14); g.lineTo(77, 5);
+    g.stroke();
+    drawRoundPart(g, 36, 4, 2.2, 2.2, 0, '#ef4444', '#fecaca', 0.8);
+    drawRoundPart(g, 92, 4, 2.2, 2.2, 0, '#ef4444', '#fecaca', 0.8);
+    drawRoundPart(g, 51, 5, 1.8, 1.8, 0, '#38bdf8', '#e0f2fe', 0.7);
+    drawRoundPart(g, 77, 5, 1.8, 1.8, 0, '#38bdf8', '#e0f2fe', 0.7);
+
+    // 2. 좌우 초중장갑 숄더 파일론 & 황금 방열핀
+    for (const side of [-1, 1]) {
+      g.save();
+      g.translate(64, 0);
+      g.scale(side, 1);
+      // 외곽 장갑 윙
+      const wingGrad = g.createLinearGradient(38, 16, 62, 98);
+      wingGrad.addColorStop(0, '#475569'); wingGrad.addColorStop(0.5, '#1e293b'); wingGrad.addColorStop(1, '#0f172a');
+      g.fillStyle = wingGrad; g.strokeStyle = '#090d16'; g.lineWidth = 2.0;
+      g.beginPath();
+      g.moveTo(36, 16); g.lineTo(58, 22); g.lineTo(62, 54); g.lineTo(56, 94); g.lineTo(38, 102); g.closePath();
+      g.fill(); g.stroke();
+      // 황금 합금 트림 & 쿨링 핀 슬릿
+      g.strokeStyle = '#f59e0b'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(41, 20); g.lineTo(55, 25); g.lineTo(58, 52); g.stroke();
+      for (let v = 0; v < 5; v++) {
+        drawRoundedRectPath(g, 43, 30 + v * 11, 13, 5, 1.5, '#090d16', '#38bdf8', 0.7);
+        g.fillStyle = v % 2 === 0 ? 'rgba(56, 189, 248, 0.75)' : 'rgba(239, 68, 68, 0.65)';
+        g.fillRect(45, 31.5 + v * 11, 9, 2);
+      }
+      // 어깨 유압 조인트 소켓 (양팔 연결부)
+      drawRoundPart(g, 56, 68, 7.5, 7.5, 0, '#0f172a', '#94a3b8', 1.4);
+      drawRoundPart(g, 56, 68, 3.6, 3.6, 0, '#f59e0b', '#fef08a', 0.8);
+      g.restore();
+    }
+
+    // 3. 메인 요새 동체 섀시 (다층 티타늄 경사 장갑)
+    const hullGrad = g.createLinearGradient(20, 12, 108, 118);
+    hullGrad.addColorStop(0, '#475569'); hullGrad.addColorStop(0.35, '#273549'); hullGrad.addColorStop(0.75, '#1e293b'); hullGrad.addColorStop(1, '#0b1120');
+    drawRoundedRectPath(g, 20, 14, 88, 100, 12, hullGrad, '#090d16', 2.4);
+    // 상단 장갑 크라운 & 경사 패널 라인
+    drawRoundedRectPath(g, 26, 18, 76, 90, 8, '#1e293b', '#64748b', 1.4);
+    g.strokeStyle = 'rgba(148, 163, 184, 0.45)'; g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(26, 64); g.lineTo(102, 64);
+    g.moveTo(34, 18); g.lineTo(34, 108);
+    g.moveTo(94, 18); g.lineTo(94, 108);
+    g.stroke();
+    // 리벳 볼트 디테일
+    g.fillStyle = '#cbd5e1';
+    for (const rx of [29, 99]) {
+      for (const ry of [23, 38, 55, 72, 89, 103]) {
+        g.beginPath(); g.arc(rx, ry, 1.3, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // 4. 상단 헤드/센서 바이저 유닛 (붉은 3안 광학 카메라)
+    drawRoundedRectPath(g, 42, 10, 44, 16, 5, '#0f172a', '#cbd5e1', 1.6);
+    drawRoundedRectPath(g, 46, 14, 36, 8, 3, '#050811', '#ef4444', 1.1);
+    drawRoundPart(g, 64, 18, 3.2, 3.2, 0, '#ef4444', '#fecaca', 0.9);
+    drawRoundPart(g, 53, 18, 1.8, 1.8, 0, '#fb7185', null, 0);
+    drawRoundPart(g, 75, 18, 1.8, 1.8, 0, '#fb7185', null, 0);
+
+    // 5. 대형 중앙 AI 통제 모니터 스크린 (스캔라인 + 조준 레티클 + 적색 파형)
+    drawRoundedRectPath(g, 32, 29, 64, 31, 5, '#050811', '#ef4444', 2.0);
+    // 모니터 내부 그리드/스캔라인
+    g.strokeStyle = 'rgba(239, 68, 68, 0.16)'; g.lineWidth = 0.6;
+    for (let sy = 33; sy <= 56; sy += 4) {
+      g.beginPath(); g.moveTo(34, sy); g.lineTo(94, sy); g.stroke();
+    }
+    for (let sx = 40; sx <= 88; sx += 8) {
+      g.beginPath(); g.moveTo(sx, 31); g.lineTo(sx, 58); g.stroke();
+    }
+    // AI 음성/연산 오실로스코프 파형
+    g.strokeStyle = '#f87171'; g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(35, 44.5); g.lineTo(44, 44.5); g.lineTo(48, 36); g.lineTo(53, 53);
+    g.lineTo(58, 38); g.lineTo(64, 54); g.lineTo(70, 35); g.lineTo(75, 51);
+    g.lineTo(80, 41); g.lineTo(84, 44.5); g.lineTo(93, 44.5);
+    g.stroke();
+    // 중앙 붉은 AI 코어 아이 & 조준선
+    g.strokeStyle = 'rgba(254, 202, 202, 0.8)'; g.lineWidth = 1.0;
+    g.beginPath(); g.arc(64, 44.5, 9.5, 0, Math.PI * 2); g.stroke();
+    drawRoundPart(g, 64, 44.5, 5.2, 5.2, 0, '#dc2626', '#fecaca', 1.2);
+    drawRoundPart(g, 64, 44.5, 2.0, 2.0, 0, '#ffffff', null, 0);
+
+    // 6. 하단 가슴 임계 우라늄 원자로 코어 (다중 격벽 + 자기장 코일 + 방사능 녹황빛 발광)
+    const coreGlow = g.createRadialGradient(64, 86, 4, 64, 86, 26);
+    coreGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+    coreGlow.addColorStop(0.35, 'rgba(74, 222, 128, 0.65)');
+    coreGlow.addColorStop(0.75, 'rgba(16, 185, 129, 0.22)');
+    coreGlow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    g.fillStyle = coreGlow;
+    g.beginPath(); g.arc(64, 86, 26, 0, Math.PI * 2); g.fill();
+
+    // 원자로 외곽 격벽 링 & 8방위 클램프
+    drawRoundPart(g, 64, 86, 19, 19, 0, '#090d16', '#94a3b8', 2.0);
+    drawRoundPart(g, 64, 86, 15.5, 15.5, 0, '#052e16', '#4ade80', 1.6);
+    g.strokeStyle = '#fbbf24'; g.lineWidth = 1.4;
+    for (let k = 0; k < 8; k++) {
+      const a = (Math.PI * 2 * k) / 8;
+      g.beginPath();
+      g.moveTo(64 + Math.cos(a) * 14, 86 + Math.sin(a) * 14);
+      g.lineTo(64 + Math.cos(a) * 20, 86 + Math.sin(a) * 20);
+      g.stroke();
+    }
+    drawRoundPart(g, 64, 86, 10.5, 10.5, 0, '#22c55e', '#bbf7d0', 1.2);
+    drawRoundPart(g, 64, 86, 5.5, 5.5, 0, '#fef08a', '#ffffff', 0.9);
+
+    // 하단 유압 지지대 & 경고 스트라이프
+    drawRoundedRectPath(g, 28, 108, 72, 11, 4, '#0f172a', '#475569', 1.5);
+    g.fillStyle = '#f59e0b';
+    for (let hx = 33; hx <= 89; hx += 10) {
+      g.fillRect(hx, 111, 5, 5);
+    }
+  }
+  else if (type === 'boss_agg_d0_arm' || type === 'boss_agg_d0_arm_left' || type === 'boss_agg_d0_arm_right') {
+    const isRight = (type === 'boss_agg_d0_arm_right');
+    // 2048×2048 초대형 중무장 메카 암: 왼팔(로켓 펀치 어설트 건틀릿) / 오른팔(집속 레이저 포구 + 진동 강타 암)
+    const aura = g.createRadialGradient(64, 62, 12, 64, 62, 58);
+    aura.addColorStop(0, isRight ? 'rgba(239, 68, 68, 0.25)' : 'rgba(245, 158, 11, 0.25)');
+    aura.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    g.fillStyle = aura;
+    g.beginPath(); g.arc(64, 62, 58, 0, Math.PI * 2); g.fill();
+
+    // 상단 유압 어깨/팔꿈치 부스터 어셈블리
+    const armGrad = g.createLinearGradient(16, 14, 112, 110);
+    armGrad.addColorStop(0, '#64748b'); armGrad.addColorStop(0.45, '#334155'); armGrad.addColorStop(1, '#0f172a');
+    drawRoundedRectPath(g, 24, 12, 80, 26, 8, '#1e293b', '#090d16', 2.2);
+    // 로켓/플라즈마 추진 노즐 2기
+    for (const nx of [42, 86]) {
+      drawRoundedRectPath(g, nx - 10, 8, 20, 12, 4, '#0f172a', '#94a3b8', 1.4);
+      drawRoundedRectPath(g, nx - 6, 10, 12, 6, 2, isRight ? '#ef4444' : '#f97316', '#fef08a', 0.8);
+    }
+
+    // 메인 초중장갑 건틀릿 본체
+    drawRoundedRectPath(g, 14, 28, 100, 70, 14, armGrad, '#090d16', 2.6);
+    drawRoundedRectPath(g, 22, 35, 84, 56, 9, '#1e293b', '#94a3b8', 1.5);
+
+    // 좌우 유압 실린더 피스톤
+    for (const px of [18, 102]) {
+      drawRoundedRectPath(g, px, 38, 8, 48, 3, '#475569', '#090d16', 1.3);
+      g.fillStyle = '#38bdf8';
+      g.fillRect(px + 2.5, 44, 3, 36);
+    }
+
+    if (isRight) {
+      // 오른팔: 3연장 집속 레이저 포구 (중앙 대구경 + 양옆 보조 레이저 렌즈)
+      drawRoundPart(g, 64, 62, 20, 20, 0, '#090d16', '#ef4444', 2.2);
+      drawRoundPart(g, 64, 62, 13.5, 13.5, 0, '#991b1b', '#fca5a5', 1.4);
+      drawRoundPart(g, 64, 62, 7.5, 7.5, 0, '#ef4444', '#fef08a', 1.1);
+      drawRoundPart(g, 64, 62, 3.2, 3.2, 0, '#ffffff', null, 0);
+      // 좌우 보조 레이저 포구
+      for (const sx of [36, 92]) {
+        drawRoundPart(g, sx, 62, 8.5, 8.5, 0, '#090d16', '#f59e0b', 1.6);
+        drawRoundPart(g, sx, 62, 4.2, 4.2, 0, '#fbbf24', '#fef08a', 0.9);
+      }
+      // 하단 진동 강타 충격판
+      drawRoundedRectPath(g, 24, 96, 80, 18, 5, '#334155', '#090d16', 2.0);
+      g.fillStyle = '#ef4444';
+      for (let i = 0; i < 4; i++) g.fillRect(30 + i * 18, 101, 12, 6);
+    } else {
+      // 왼팔: 초고속 로켓 펀치 너클 건틀릿 (에너지 코어 + 경고 스트라이프 + 4관절 강철 손가락)
+      drawRoundPart(g, 64, 60, 17, 17, 0, '#090d16', '#f59e0b', 2.2);
+      drawRoundPart(g, 64, 60, 10.5, 10.5, 0, '#d97706', '#fde047', 1.3);
+      drawRoundPart(g, 64, 60, 5.0, 5.0, 0, '#fef08a', '#ffffff', 0.9);
+      // 경고 해저드 스트라이프
+      g.fillStyle = '#f59e0b';
+      for (let sx = 28; sx <= 92; sx += 12) g.fillRect(sx, 82, 7, 5);
+      // 4관절 강화 강철 너클 손가락
+      for (let f = 0; f < 4; f++) {
+        drawRoundedRectPath(g, 22 + f * 21, 95, 18, 24, 5, '#334155', '#090d16', 1.9);
+        drawRoundedRectPath(g, 25 + f * 21, 99, 12, 8, 2, '#64748b', '#cbd5e1', 0.9);
+        g.fillStyle = '#fbbf24';
+        g.fillRect(27 + f * 21, 111, 8, 4);
+      }
+    }
+  }
+
+  else if (type === 'npc_indiana') {
+    drawSubcultureSDCharacter(g, {
+      gender: 'male', eyeType: 'diluc_sharp',
+      hair: '#cbd5e1', hairShade: '#94a3b8',
+      outfitMain: '#78350f', outfitSub: '#d97706', trimGold: '#fbbf24'
+    });
+    // 탐험가 페도라 모자
+    drawRoundedRectPath(g, 36, 16, 56, 8, 4, '#78350f', '#0f172a', 1.6);
+    drawRoundedRectPath(g, 46, 6, 36, 14, 5, '#92400e', '#0f172a', 1.6);
+  }
+  else if (type === 'npc_johnson' || type === 'npc_archaeologist') {
+    drawSubcultureSDCharacter(g, {
+      gender: 'male', eyeType: 'venti_bright',
+      hair: type === 'npc_johnson' ? '#92400e' : '#475569',
+      hairShade: '#334155',
+      outfitMain: '#0f766e', outfitSub: '#f59e0b', trimGold: '#fde047'
+    });
+  }
+  else if (type === 'npc_ancient_device') {
+    drawRoundedRectPath(g, 36, 24, 56, 80, 10, '#334155', '#0f172a', 2.4);
+    drawRoundedRectPath(g, 44, 34, 40, 28, 5, '#090d16', '#38bdf8', 2.0);
+    drawRoundedRectPath(g, 50, 44, 28, 5, 2, '#38bdf8', null, 0);
+    drawRoundPart(g, 52, 78, 5, 5, 0, '#4ade80', '#0f172a', 1.2);
+    drawRoundPart(g, 76, 78, 5, 5, 0, '#fbbf24', '#0f172a', 1.2);
+  }
+
+  else if (type === 'camp_tent') {
+    // 고고학 탐험대 야외 캔버스 텐트 (삼각 천막 + 나무 지주 + 랜턴)
+    g.fillStyle = '#0f172a';
+    g.beginPath(); g.ellipse(64, 102, 48, 10, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d6c39c';
+    g.strokeStyle = '#3f2e18';
+    g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(64, 22); g.lineTo(18, 98); g.lineTo(110, 98); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#b99f72';
+    g.beginPath(); g.moveTo(64, 22); g.lineTo(64, 98); g.lineTo(110, 98); g.closePath(); g.fill(); g.stroke();
+    // 텐트 입구 어두운 내부
+    g.fillStyle = '#1e1b18';
+    g.beginPath(); g.moveTo(64, 52); g.lineTo(48, 98); g.lineTo(80, 98); g.closePath(); g.fill();
+    // 나무 지주 및 꼭대기 깃발
+    drawRoundedRectPath(g, 62, 12, 4, 16, 1, '#78350f', '#0f172a', 1.2);
+    g.fillStyle = '#38bdf8';
+    g.beginPath(); g.moveTo(66, 12); g.lineTo(84, 17); g.lineTo(66, 22); g.closePath(); g.fill();
+  }
+  else if (type === 'ruin_pillar') {
+    // 이끼 낀 고대 석조 기둥
+    drawRoundedRectPath(g, 34, 22, 60, 84, 6, '#64748b', '#0f172a', 2.6);
+    drawRoundedRectPath(g, 28, 18, 72, 14, 4, '#94a3b8', '#0f172a', 2.2);
+    drawRoundedRectPath(g, 28, 94, 72, 14, 4, '#475569', '#0f172a', 2.2);
+    drawRoundedRectPath(g, 46, 38, 10, 50, 2, '#475569', null, 0);
+    drawRoundedRectPath(g, 72, 38, 10, 50, 2, '#475569', null, 0);
+    // 이끼 패치
+    drawRoundPart(g, 42, 32, 12, 6, 0.2, '#22c55e', null, 0);
+    drawRoundPart(g, 80, 74, 10, 7, -0.2, '#16a34a', null, 0);
+  }
+  else if (type === 'verdant_crystal') {
+    // 형광 녹광석 결정 클러스터
+    g.fillStyle = 'rgba(74, 222, 128, 0.28)';
+    g.beginPath(); g.arc(64, 66, 44, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#22c55e'; g.strokeStyle = '#052e16'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(64, 16); g.lineTo(84, 54); g.lineTo(76, 102); g.lineTo(52, 102); g.lineTo(44, 54); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#4ade80';
+    g.beginPath(); g.moveTo(36, 42); g.lineTo(54, 66); g.lineTo(48, 102); g.lineTo(28, 96); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(92, 44); g.lineTo(100, 96); g.lineTo(80, 102); g.lineTo(74, 68); g.closePath(); g.fill(); g.stroke();
+    drawRoundPart(g, 64, 52, 8, 18, 0, '#bbf7d0', null, 0);
+  }
+  else if (type === 'ancient_console') {
+    // 고대 홀로그램 제어 콘솔 (티타늄 데스크 + 청록 홀로그램 스크린 + 제어 키패드)
+    drawRoundedRectPath(g, 24, 52, 80, 56, 8, '#1e293b', '#090d16', 2.4);
+    drawRoundedRectPath(g, 30, 58, 68, 22, 4, '#334155', '#94a3b8', 1.4);
+    // 키패드 버튼들
+    for (let bx = 36; bx <= 84; bx += 10) {
+      g.fillStyle = bx % 20 === 6 ? '#38bdf8' : '#f59e0b';
+      g.fillRect(bx, 63, 6, 4);
+      g.fillStyle = '#94a3b8';
+      g.fillRect(bx, 70, 6, 4);
+    }
+    // 상단 발광 홀로그램 스크린
+    const holoGrad = g.createLinearGradient(32, 16, 96, 54);
+    holoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+    holoGrad.addColorStop(0.5, 'rgba(14, 165, 233, 0.65)');
+    holoGrad.addColorStop(1, 'rgba(56, 189, 248, 0.28)');
+    drawRoundedRectPath(g, 30, 18, 68, 32, 5, holoGrad, '#38bdf8', 2.0);
+    g.strokeStyle = '#e0f2fe'; g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(38, 34); g.lineTo(50, 34); g.lineTo(56, 26); g.lineTo(64, 42); g.lineTo(72, 30); g.lineTo(88, 30);
+    g.stroke();
+    // 하단 케이블 배관
+    drawRoundedRectPath(g, 36, 86, 56, 16, 3, '#0f172a', '#475569', 1.4);
+    g.fillStyle = '#38bdf8'; g.fillRect(42, 92, 44, 4);
+  }
+  else if (type === 'ancient_generator') {
+    // 고대 소형 동력 발전기 (황동·티타늄 원통 코일 + 푸른 플라즈마 코어)
+    drawRoundedRectPath(g, 28, 24, 72, 84, 12, '#334155', '#090d16', 2.6);
+    drawRoundedRectPath(g, 22, 20, 84, 14, 5, '#475569', '#090d16', 2.0);
+    drawRoundedRectPath(g, 22, 94, 84, 14, 5, '#1e293b', '#090d16', 2.0);
+    // 유리 격벽 내부 플라즈마 코어
+    drawRoundedRectPath(g, 40, 36, 48, 56, 8, '#090d16', '#94a3b8', 1.8);
+    const pg = g.createRadialGradient(64, 64, 4, 64, 64, 22);
+    pg.addColorStop(0, '#e0f2fe'); pg.addColorStop(0.5, '#38bdf8'); pg.addColorStop(1, 'rgba(14, 165, 233, 0.15)');
+    g.fillStyle = pg;
+    g.beginPath(); g.arc(64, 64, 21, 0, Math.PI * 2); g.fill();
+    // 황동 자기장 코일 링 3줄
+    g.strokeStyle = '#f59e0b'; g.lineWidth = 3.0;
+    for (const cy of [46, 64, 82]) {
+      g.beginPath(); g.moveTo(42, cy); g.lineTo(86, cy); g.stroke();
+    }
+  }
+  else if (type === 'ancient_crate') {
+    // 고대 봉인 부품 보관함 (강철 보강 컨테이너 + 황금 잠금장치 + 상태 LED)
+    drawRoundedRectPath(g, 20, 34, 88, 74, 8, '#334155', '#090d16', 2.6);
+    drawRoundedRectPath(g, 26, 40, 76, 62, 5, '#475569', '#94a3b8', 1.4);
+    // 대각선 보강 리브
+    g.strokeStyle = '#1e293b'; g.lineWidth = 4.0;
+    g.beginPath(); g.moveTo(30, 44); g.lineTo(98, 98); g.moveTo(98, 44); g.lineTo(30, 98); g.stroke();
+    // 상단 덮개 띠 & 황금 잠금쇠
+    drawRoundedRectPath(g, 18, 30, 92, 16, 5, '#64748b', '#090d16', 2.2);
+    drawRoundedRectPath(g, 54, 42, 20, 14, 3, '#f59e0b', '#090d16', 1.6);
+    drawRoundPart(g, 34, 38, 3.5, 3.5, 0, '#38bdf8', '#e0f2fe', 0.8);
+    drawRoundPart(g, 94, 38, 3.5, 3.5, 0, '#22c55e', '#bbf7d0', 0.8);
+  }
+  else if (type === 'ancient_relic_pedestal') {
+    // 고대 유물 전시대 (대리석·티타늄 받침대 위 유리 돔 + 부유하는 황금 톱니 코어)
+    drawRoundedRectPath(g, 28, 74, 72, 34, 6, '#334155', '#090d16', 2.4);
+    drawRoundedRectPath(g, 34, 80, 60, 18, 4, '#1e293b', '#f59e0b', 1.4);
+    // 투명 유리 돔
+    const domeGrad = g.createRadialGradient(54, 42, 6, 64, 52, 34);
+    domeGrad.addColorStop(0, 'rgba(224, 242, 254, 0.45)');
+    domeGrad.addColorStop(1, 'rgba(56, 189, 248, 0.16)');
+    g.fillStyle = domeGrad; g.strokeStyle = '#7dd3fc'; g.lineWidth = 2.0;
+    g.beginPath(); g.arc(64, 68, 30, Math.PI, 0); g.lineTo(94, 74); g.lineTo(34, 74); g.closePath(); g.fill(); g.stroke();
+    // 내부 황금 고대 유물 코어
+    drawRoundPart(g, 64, 52, 12, 12, 0, '#f59e0b', '#fef08a', 2.0);
+    drawRoundPart(g, 64, 52, 5.5, 5.5, 0, '#38bdf8', '#ffffff', 1.2);
+  }
+  else if (type === 'ancient_broken_mech') {
+    // 파손된 고대 오토마톤 잔해 (기울어진 티타늄 동체 + 노출된 톱니바퀴 + 푸른 스파크)
+    g.save();
+    g.translate(64, 76);
+    g.rotate(-0.18);
+    drawRoundedRectPath(g, -34, -22, 68, 44, 10, '#334155', '#090d16', 2.4);
+    drawRoundedRectPath(g, -22, -12, 44, 24, 5, '#0f172a', '#64748b', 1.4);
+    // 노출된 황금 톱니
+    drawRoundPart(g, -6, 0, 9, 9, 0, '#d97706', '#090d16', 1.5);
+    drawRoundPart(g, 11, 3, 6.5, 6.5, 0, '#94a3b8', '#090d16', 1.4);
+    g.restore();
+    // 떨어져 나온 팔/배선 & 푸른 스파크
+    drawRoundedRectPath(g, 76, 86, 28, 12, 4, '#475569', '#090d16', 1.8);
+    g.strokeStyle = '#38bdf8'; g.lineWidth = 2.0;
+    g.beginPath(); g.moveTo(58, 44); g.lineTo(66, 36); g.lineTo(62, 48); g.lineTo(72, 40); g.stroke();
+  }
+  else if (type === 'golem_pod') {
+    // 고대 골렘 제조실 배양 포드
+    drawRoundedRectPath(g, 28, 16, 72, 96, 12, '#334155', '#0f172a', 2.8);
+    drawRoundedRectPath(g, 38, 30, 52, 60, 8, '#0f172a', '#f59e0b', 2.0);
+    drawRoundedRectPath(g, 44, 36, 40, 48, 6, 'rgba(245, 158, 11, 0.35)', '#fbbf24', 1.4);
+    drawRoundPart(g, 64, 60, 11, 11, 0, '#fbbf24', '#0f172a', 1.5);
+    drawRoundedRectPath(g, 34, 96, 60, 10, 3, '#475569', '#0f172a', 1.6);
+  }
 
   else {
     // 미정의 스프라이트 키에 대한 안전한 기본 캐릭터 폴백

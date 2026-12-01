@@ -1207,21 +1207,18 @@ function closeModals() {
 // ============================================================================
 function isSailingDestinationUnlocked(dest) {
   if (!dest) return false;
-  if (Array.isArray(state.unlockedSailing) && state.unlockedSailing.includes(dest.targetZoneId)) {
-    return true;
-  }
-  if (dest.targetZoneId === 'oceanblue_town' || dest.targetZoneId === 'flower_island_1') {
-    return getQuestState('main_7').status === 'completed';
-  }
-  if (dest.targetZoneId === 'beer_cave_1') {
-    const q12 = getQuestState('main_12');
-    return q12.status === 'active' || q12.status === 'completed';
-  }
-  if (dest.targetZoneId === 'minatomachi') {
+  if (dest.minLevel && Number(state.player.level || 1) < dest.minLevel) return false;
+  if (dest.id === 'technoria_base_camp') {
     const q20 = getQuestState('main_20');
-    return q20.status === 'active' || q20.status === 'completed';
+    return Number(state.player.level || 1) >= 20 && Boolean((q20 && q20.status === 'completed') || (state.storyFlags && state.storyFlags.technoriaUnlocked));
   }
-  return false;
+  if (Array.isArray(state.unlockedSailing) && state.unlockedSailing.includes(dest.targetZoneId)) return true;
+  if (!dest.unlockQuestId) return true;
+  const qs = getQuestState(dest.unlockQuestId);
+  if (dest.unlockQuestId === 'main_12' || dest.unlockQuestId === 'main_20') {
+    return qs.status === 'active' || qs.status === 'completed';
+  }
+  return qs.status === 'completed';
 }
 
 function getActiveSailingDestinations() {
@@ -1263,7 +1260,7 @@ function openSailingModal(npcId = null) {
   const isNanami = state.activeSailNpcId === 'navigator_minato' || state.zoneId === 'minatomachi';
   addLog(isNanami
     ? '⛵ [항해사 나나미의 섬 항해] 이동할 목적지(1. 미나토마치 / 2. 오션블루 타운)를 선택해 출항하세요!'
-    : '⛵ [세이렌의 섬 항해] 이동할 목적지를 마우스로 클릭하거나 숫자키(1~4) / Enter(F) 키를 눌러 출항하세요!');
+    : '⛵ [세이렌의 섬 항해] 이동할 목적지를 마우스로 클릭하거나 숫자키(1~5) / Enter(F) 키를 눌러 출항하세요!');
 }
 
 function renderSailingModal() {
@@ -1282,7 +1279,7 @@ function renderSailingModal() {
   if (descEl) {
     descEl.textContent = isNanami
       ? '이동할 목적지 목록입니다. 클릭하거나 숫자키(1~2) / Enter(F)로 즉시 출항하세요.'
-      : '지금까지 해금된 목적지 목록입니다. 클릭하거나 숫자키(1~4) / Enter(F)로 즉시 출항하세요.';
+      : '지금까지 해금된 목적지 목록입니다. 클릭하거나 숫자키(1~5) / Enter(F)로 즉시 출항하세요.';
   }
 
   const destList = getActiveSailingDestinations();
@@ -1297,9 +1294,11 @@ function renderSailingModal() {
         : (isHere ? 'bg-sky-950/40 border-2 border-sky-400' : 'bg-slate-950 border-slate-700 hover:border-sky-400')
     }`;
 
-    const reqText = dest.unlockQuestId === 'main_7'
-      ? '메인 7장 클리어 시 해금'
-      : (dest.unlockQuestId === 'main_12' ? '메인 12장 수락 시 해금' : '메인 20장 수락 시 해금');
+    const reqText = dest.id === 'technoria_base_camp'
+      ? 'Lv.20 이상 및 메인 20장 클리어 시 해금'
+      : (dest.unlockQuestId === 'main_7'
+        ? '메인 7장 클리어 시 해금'
+        : (dest.unlockQuestId === 'main_12' ? '메인 12장 수락 시 해금' : '메인 20장 수락 시 해금'));
 
     card.innerHTML = `
       <div class="min-w-0">

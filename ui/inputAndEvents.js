@@ -208,8 +208,8 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   if (state.isModalOpen) return;
   const rect = canvas.getBoundingClientRect();
-  const mx = ((e.clientX - rect.left) / rect.width) * LOGICAL_W;
-  const my = ((e.clientY - rect.top) / rect.height) * LOGICAL_H;
+  const mx = ((e.clientX - rect.left) / rect.width) * LOGICAL_W + ((state.camera && state.camera.x) || 0);
+  const my = ((e.clientY - rect.top) / rect.height) * LOGICAL_H + ((state.camera && state.camera.y) || 0);
   const dx = mx - state.player.x;
   const dy = my - state.player.y;
   const dist = Math.hypot(dx, dy);
@@ -515,7 +515,7 @@ window.addEventListener('keydown', (e) => {
     const dests = (typeof getActiveSailingDestinations === 'function')
       ? getActiveSailingDestinations()
       : ((typeof SAILING_DESTINATIONS !== 'undefined' && Array.isArray(SAILING_DESTINATIONS)) ? SAILING_DESTINATIONS : []);
-    if (['1', '2', '3', '4'].includes(k)) {
+    if (['1', '2', '3', '4', '5'].includes(k)) {
       const targetDest = dests[Number(k) - 1];
       if (targetDest && typeof sailToDestination === 'function') {
         sailToDestination(targetDest.id);

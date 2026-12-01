@@ -10,7 +10,7 @@
 // ============================================================================
 
 // 포털 주변 통로는 열어두고 외곽 벽(나무 벽·실내 벽·암벽) 충돌 박스를 분할 생성하는 헬퍼
-function addSegmentedHorizontalWall(list, y, h, portals, gapHalf = 62) {
+function addSegmentedHorizontalWall(list, y, h, portals, gapHalf = 62, maxW = 900) {
   const nearPortals = (portals || [])
     .filter(pt => pt.y + pt.r + 28 >= y && pt.y - pt.r - 28 <= y + h)
     .sort((a, b) => a.x - b.x);
@@ -20,14 +20,14 @@ function addSegmentedHorizontalWall(list, y, h, portals, gapHalf = 62) {
     if (leftEnd > curX) {
       list.push({ x: curX, y, w: leftEnd - curX, h, kind: 'env_wall' });
     }
-    curX = Math.max(curX, Math.min(900, pt.x + gapHalf));
+    curX = Math.max(curX, Math.min(maxW, pt.x + gapHalf));
   }
-  if (curX < 900) {
-    list.push({ x: curX, y, w: 900 - curX, h, kind: 'env_wall' });
+  if (curX < maxW) {
+    list.push({ x: curX, y, w: maxW - curX, h, kind: 'env_wall' });
   }
 }
 
-function addSegmentedVerticalWall(list, x, w, portals, gapHalf = 62) {
+function addSegmentedVerticalWall(list, x, w, portals, gapHalf = 62, maxH = 600) {
   const nearPortals = (portals || [])
     .filter(pt => pt.x + pt.r + 28 >= x && pt.x - pt.r - 28 <= x + w)
     .sort((a, b) => a.y - b.y);
@@ -37,10 +37,10 @@ function addSegmentedVerticalWall(list, x, w, portals, gapHalf = 62) {
     if (topEnd > curY) {
       list.push({ x, y: curY, w, h: topEnd - curY, kind: 'env_wall' });
     }
-    curY = Math.max(curY, Math.min(600, pt.y + gapHalf));
+    curY = Math.max(curY, Math.min(maxH, pt.y + gapHalf));
   }
-  if (curY < 600) {
-    list.push({ x, y: curY, w, h: 600 - curY, kind: 'env_wall' });
+  if (curY < maxH) {
+    list.push({ x, y: curY, w, h: maxH - curY, kind: 'env_wall' });
   }
 }
 
@@ -103,6 +103,18 @@ function getZoneSolidColliders(z) {
     addSegmentedHorizontalWall(colliders, 552, 48, portals, 64);
     addSegmentedVerticalWall(colliders, 0, 32, portals, 64);
     addSegmentedVerticalWall(colliders, 868, 32, portals, 64);
+  } else if (zid && zid.startsWith('technoria_')) {
+    const b = (typeof getZoneBounds === 'function') ? getZoneBounds(z) : { w: 900, h: 600 };
+    addSegmentedHorizontalWall(colliders, 0, 44, portals, 68, b.w);
+    addSegmentedHorizontalWall(colliders, b.h - 44, 44, portals, 68, b.w);
+    addSegmentedVerticalWall(colliders, 0, 34, portals, 68, b.h);
+    addSegmentedVerticalWall(colliders, b.w - 34, 34, portals, 68, b.h);
+    if (zid === 'technoria_base_camp') {
+      // 남쪽 바다 전체(부두 아래쪽 포함) + 우측 바다(부두 위쪽 및 부두 동쪽 끝 바깥) 완전 차단
+      colliders.push({ x: 0, y: b.h - 122, w: b.w, h: 122, kind: 'deep_water' });
+      colliders.push({ x: b.w - 138, y: 0, w: 138, h: 284, kind: 'deep_water' });
+      colliders.push({ x: b.w - 86, y: 284, w: 86, h: b.h - 284, kind: 'deep_water' });
+    }
   } else {
     // 숲(집 앞, 포레스트 타운, 고블린/오크 숲), 동굴(비어 케이브), 해적 길목, 선박 내부: 외곽 나무 벽/암벽/선체 벽 차단
     addSegmentedHorizontalWall(colliders, 0, 54, portals, 64);
@@ -114,11 +126,23 @@ function getZoneSolidColliders(z) {
   return colliders;
 }
 
+function getEffectiveColliderRect(ob) {
+  // 벽·바다·실내벽 등 경계 충돌체는 원본 좌표 그대로 유지하고,
+  // 나무·기둥·텐트·결정·포드 등 소품 오브젝트는 투명 여백에 걸리지 않도록 바닥 발밑 기준으로 충돌 박스 축소
+  const isBoundary = ob.kind === 'env_wall' || ob.kind === 'indoor_wall' || ob.kind === 'deep_water' || ob.kind === 'deep_water_and_flowerbed';
+  if (isBoundary) return ob;
+  const ix = Math.min(10, Math.floor(ob.w * 0.18));
+  const it = Math.min(16, Math.floor(ob.h * 0.28));
+  const ib = Math.min(4, Math.floor(ob.h * 0.08));
+  return { x: ob.x + ix, y: ob.y + it, w: Math.max(12, ob.w - ix * 2), h: Math.max(12, ob.h - it - ib), kind: ob.kind };
+}
+
 function collidesObstacle(x, y, r) {
   const z = state.zones[state.zoneId];
   if (!z) return false;
   const colliders = getZoneSolidColliders(z);
-  for (const ob of colliders) {
+  for (const rawOb of colliders) {
+    const ob = getEffectiveColliderRect(rawOb);
     const cx = Math.max(ob.x, Math.min(x, ob.x + ob.w));
     const cy = Math.max(ob.y, Math.min(y, ob.y + ob.h));
     if (Math.hypot(x - cx, y - cy) < r) return true;
@@ -130,7 +154,8 @@ function resolveObstacleOverlap(entity) {
   const z = state.zones[state.zoneId];
   if (!z) return;
   const colliders = getZoneSolidColliders(z);
-  for (const ob of colliders) {
+  for (const rawOb of colliders) {
+    const ob = getEffectiveColliderRect(rawOb);
     const cx = Math.max(ob.x, Math.min(entity.x, ob.x + ob.w));
     const cy = Math.max(ob.y, Math.min(entity.y, ob.y + ob.h));
     const dx = entity.x - cx;
@@ -140,7 +165,7 @@ function resolveObstacleOverlap(entity) {
       if (dist < 0.01) {
         entity.y = ob.y - entity.r - 2;
       } else {
-        const push = (entity.r - dist) + 1.5;
+        const push = (entity.r - dist) + 0.5;
         entity.x += (dx / dist) * push;
         entity.y += (dy / dist) * push;
       }
@@ -184,7 +209,19 @@ function applyEnemyDamageToPlayer(rawAtk, monsterName, monsterLv, isBoss, custom
     ? calculateElementalDamage(baseDmg, attackElement, derived.playerElement || 'none', null)
     : { finalDmg: baseDmg };
   const dmg = elemRes.finalDmg;
-  p.hp = Math.max(0, p.hp - dmg);
+  // [AGG-D0 리인포스드 아머 방어막] 방어막이 활성 중이면 피해를 먼저 흡수, 파괴 시 20초 재생성 쿨타임 시작
+  let remainingDmg = dmg;
+  if (derived.hasAggd0Armor && (p.shieldHp || 0) > 0) {
+    const absorbed = Math.min(p.shieldHp, remainingDmg);
+    p.shieldHp = Math.max(0, p.shieldHp - absorbed);
+    remainingDmg = Math.max(0, remainingDmg - absorbed);
+    if (p.shieldHp <= 0) {
+      p.shieldRegenTimer = 20.0;
+      spawnParticles(p.x, p.y, 20, ['#38bdf8', '#94a3b8', '#ffffff'], 200, 5, 0.45);
+      addLog('🛡️ [방어막 파괴!] AGG-D0 리인포스드 아머의 방어막이 파괴되었습니다. (20초 후 재생성)');
+    }
+  }
+  p.hp = Math.max(0, p.hp - remainingDmg);
   // ★ 몬스터에게 피격 시 3초 동안 무적 시간 부여
   p.invulnTimer = 3.0;
   const hasSuperArmor = Boolean(derived.viking3Set && p.attackMotionTimer > 0);
@@ -210,15 +247,16 @@ function applyEnemyDamageToPlayer(rawAtk, monsterName, monsterLv, isBoss, custom
 
 // 보스 돌진 목표 방향 설정 헬퍼 (맵 이동 가능 경계 내부로 Clamp)
 function lockBossDashTarget(m, targetX, targetY) {
-  const clampedTx = Math.max(48, Math.min(852, targetX));
-  const clampedTy = Math.max(48, Math.min(552, targetY));
+  const b = (typeof getZoneBounds === 'function') ? getZoneBounds(state.zones[state.zoneId]) : { w: 900, h: 600 };
+  const clampedTx = Math.max(48, Math.min(b.w - 48, targetX));
+  const clampedTy = Math.max(48, Math.min(b.h - 48, targetY));
   const dx = clampedTx - m.x;
   const dy = clampedTy - m.y;
   const len = Math.max(1, Math.hypot(dx, dy));
   m.dashDirX = dx / len;
   m.dashDirY = dy / len;
-  m.dashTx = Math.max(48, Math.min(852, m.x + m.dashDirX * Math.min(440, len + 95)));
-  m.dashTy = Math.max(48, Math.min(552, m.y + m.dashDirY * Math.min(440, len + 95)));
+  m.dashTx = Math.max(48, Math.min(b.w - 48, m.x + m.dashDirX * Math.min(440, len + 95)));
+  m.dashTy = Math.max(48, Math.min(b.h - 48, m.y + m.dashDirY * Math.min(440, len + 95)));
 }
 
 // ============================================================================
@@ -239,9 +277,8 @@ function stepErikBossAI(m, p, worldDt) {
     m.animPhase += worldDt * 5.6;
     m.patternCd -= worldDt;
 
-    // 7초마다 2가지 특수 패턴 중 하나를 랜덤 발동
+    // 패턴 종료 후 7초마다 2가지 특수 패턴 중 하나를 랜덤 발동
     if (m.patternCd <= 0) {
-      m.patternCd = 7.0;
       const pickAxeThrow = Math.random() < 0.5;
       if (pickAxeThrow) {
         // 패턴 1: 3초 동안 도끼를 머리 위로 치켜들며 붉은 분노 이펙트 차징 후 도끼 투사체 1발씩 총 3번 발사
@@ -396,7 +433,10 @@ function stepErikBossAI(m, p, worldDt) {
 
   if (m.state === 'VULNERABLE') {
     m.timer -= worldDt;
-    if (m.timer <= 0) m.state = 'CHASE';
+    if (m.timer <= 0) {
+      m.state = 'CHASE';
+      m.patternCd = 7.0; // 보스 패턴 종료 시 재카운트
+    }
     return true;
   }
 
@@ -519,6 +559,7 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
     if (m.stealthTimer <= 0) {
       m.stealthTimer = 0;
       m.stealthed = false;
+      m.patternCd = 7.0; // 은신 패턴 종료 시 재카운트
       state.effects.push({ kind: 'water_ripple', x: m.x, y: m.y, r: 46, ttl: 0.55, maxTtl: 0.55 });
       spawnParticles(m.x, m.y, 26, ['#38bdf8', '#ec4899', '#ffffff'], 210, 5, 0.45);
       addLog('🌫️ [세라피리아 은신 종료!] 16초가 경과하여 세라피리아의 투명화가 해제되었습니다!');
@@ -538,6 +579,7 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
       fireSingleSeraphHomingOrb(m, p, shotIdx);
       m.homingShotsLeft -= 1;
       m.homingShotTimer = m.homingShotsLeft > 0 ? 2.0 : 0;
+      if (m.homingShotsLeft <= 0) m.patternCd = 7.0; // 유도탄 패턴 종료 시 재카운트
     }
   }
 
@@ -705,7 +747,10 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
 
   if (m.state === 'VULNERABLE') {
     m.timer -= worldDt;
-    if (m.timer <= 0) m.state = 'CHASE';
+    if (m.timer <= 0) {
+      m.state = 'CHASE';
+      m.patternCd = 7.0; // 돌진 패턴 종료 시 재카운트
+    }
     return true;
   }
 
@@ -736,6 +781,30 @@ function stepSimulation(rawDt) {
   if (p.comboTimer > 0) p.comboTimer = Math.max(0, p.comboTimer - rawDt);
   if (p.pirateSetCdTimer > 0) p.pirateSetCdTimer = Math.max(0, p.pirateSetCdTimer - rawDt);
   if (p.attackMotionTimer > 0) p.attackMotionTimer = Math.max(0, p.attackMotionTimer - rawDt);
+  if (p.abominationQuakeCdTimer > 0) p.abominationQuakeCdTimer = Math.max(0, p.abominationQuakeCdTimer - rawDt);
+
+  // [AGG-D0 리인포스드 아머 방어막 관리] 최대 체력의 25% 유지, 파괴 시 20초마다 재생성
+  if (derived.hasAggd0Armor && derived.shieldMaxHp > 0) {
+    p.shieldMaxHp = derived.shieldMaxHp;
+    if ((p.shieldHp || 0) <= 0) {
+      if ((p.shieldRegenTimer || 0) > 0) {
+        p.shieldRegenTimer = Math.max(0, p.shieldRegenTimer - rawDt);
+        if (p.shieldRegenTimer === 0) {
+          p.shieldHp = derived.shieldMaxHp;
+          spawnParticles(p.x, p.y, 18, ['#38bdf8', '#e0f2fe', '#ffffff'], 160, 4, 0.4);
+          addLog(`🛡️ [방어막 재생성] AGG-D0 리인포스드 아머 방어막(${p.shieldHp})이 재생성되었습니다!`);
+        }
+      } else {
+        p.shieldHp = derived.shieldMaxHp;
+      }
+    } else if (p.shieldHp > derived.shieldMaxHp) {
+      p.shieldHp = derived.shieldMaxHp;
+    }
+  } else {
+    p.shieldHp = 0;
+    p.shieldMaxHp = 0;
+    p.shieldRegenTimer = 0;
+  }
   if (p.hitComboDecay > 0) {
     p.hitComboDecay = Math.max(0, p.hitComboDecay - rawDt);
     if (p.hitComboDecay === 0) p.hitCount = 0;
@@ -797,8 +866,9 @@ function stepSimulation(rawDt) {
     p.fx = normX;
     p.fy = normY;
     const dashBoost = p.dodgeTimer > 0 ? 2.55 : 1.0;
-    const nx = Math.max(26, Math.min(874, p.x + normX * derived.spd * dashBoost * Math.min(1, mag) * rawDt));
-    const ny = Math.max(26, Math.min(574, p.y + normY * derived.spd * dashBoost * Math.min(1, mag) * rawDt));
+    const zB = (typeof getZoneBounds === 'function') ? getZoneBounds(curZoneObj) : { w: 900, h: 600 };
+    const nx = Math.max(26, Math.min(zB.w - 26, p.x + normX * derived.spd * dashBoost * Math.min(1, mag) * rawDt));
+    const ny = Math.max(26, Math.min(zB.h - 26, p.y + normY * derived.spd * dashBoost * Math.min(1, mag) * rawDt));
     if (!collidesObstacle(nx, p.y, p.r)) p.x = nx;
     if (!collidesObstacle(p.x, ny, p.r)) p.y = ny;
     p.animTick += rawDt * 7.5;
@@ -855,21 +925,42 @@ function stepSimulation(rawDt) {
 
     if (proj.isEnemy) {
       if (Math.hypot(p.x - proj.x, p.y - proj.y) <= proj.r + p.r) {
-        applyEnemyDamageToPlayer(proj.dmg, proj.kind === 'erik_axe' ? '에리크의 투척 도끼' : '적 탄환', proj.sourceLv || 1, Boolean(proj.sourceIsBoss), null, proj.element || 'none');
+        if (proj.directPercentHit && typeof applyBossDirectPercentDamage === 'function') {
+          applyBossDirectPercentDamage(proj.dmg, '보스 특수 공격', proj.element || 'steel');
+        } else {
+          applyEnemyDamageToPlayer(proj.dmg, proj.kind === 'erik_axe' ? '에리크의 투척 도끼' : '적 탄환', proj.sourceLv || 1, Boolean(proj.sourceIsBoss), null, proj.element || 'none');
+        }
+        if (proj.stunChance && Math.random() < proj.stunChance && typeof applyStatusEffect === 'function') {
+          applyStatusEffect(p, 'stun', proj.stunDuration || 3.0, true);
+        }
         return false;
       }
     } else {
       for (const m of state.monsters) {
         if (m.zone === state.zoneId && m.alive && !m.stealthed) {
           if (Math.hypot(m.x - proj.x, m.y - proj.y) <= proj.r + m.r) {
+            if (m.invincible) {
+              state.effects.push({ kind: 'dmg_text', x: m.x, y: m.y - 24, text: '🛡️ 무적!', color: '#38bdf8', ttl: 0.5 });
+              return false;
+            }
             const mEff = (typeof getMonsterEffectiveStats === 'function') ? getMonsterEffectiveStats(m) : { def: Number(m.def || 0), element: m.element || 'none' };
-            const mDef = Number(mEff.def || 0);
+            const mDef = Math.round(Number(mEff.def || 0) * (m.tempDefMult ?? 1.0));
             const baseProjDmg = Math.max(Math.round(proj.dmg * 0.22), Math.round(proj.dmg - mDef * 0.85));
             const elemRes = (typeof calculateElementalDamage === 'function')
               ? calculateElementalDamage(baseProjDmg, proj.element || 'none', mEff.element || 'none', derived.elementBonusDmg)
               : { finalDmg: baseProjDmg };
             const actualProjDmg = elemRes.finalDmg;
-            m.hp = Math.max(0, m.hp - actualProjDmg);
+            if ((m.overloadShieldHp || 0) > 0) {
+              m.overloadShieldHp = Math.max(0, m.overloadShieldHp - actualProjDmg);
+            } else {
+              m.hp = Math.max(0, m.hp - actualProjDmg);
+              if (m.bossPartOf === 'boss_agg_d0') {
+                const mainBoss = state.monsters.find(b => b.id === 'boss_agg_d0' && b.zone === state.zoneId && b.alive);
+                if (mainBoss) {
+                  mainBoss.hp = Math.max(Math.round(mainBoss.maxHp * 0.50), mainBoss.hp - actualProjDmg);
+                }
+              }
+            }
             m.flash = 0.16;
             p.hitCount += 1;
             p.hitComboDecay = 3.0;
@@ -889,14 +980,19 @@ function stepSimulation(rawDt) {
               tryTriggerPirateSetBurst(derived);
             }
             if (m.hp <= 0) onMonsterDefeated(m);
+            if (typeof applyV21OnHitEquipmentEffects === 'function') {
+              applyV21OnHitEquipmentEffects(m, actualProjDmg, derived);
+            }
             return false;
           }
         }
       }
     }
-    return proj.ttl > 0 && proj.x > 0 && proj.x < 900 && proj.y > 0 && proj.y < 600;
+    const pzb = (typeof getZoneBounds === 'function') ? getZoneBounds(z) : { w: 900, h: 600 };
+    return proj.ttl > 0 && proj.x > 0 && proj.x < pzb.w && proj.y > 0 && proj.y < pzb.h;
   });
 
+  if (typeof stepGroundHazards === 'function') stepGroundHazards(worldDt, p);
   let bossVulnerableActive = false;
   const zoneMonsters = state.monsters.filter(m => m.zone === state.zoneId);
 
@@ -932,9 +1028,27 @@ function stepSimulation(rawDt) {
       if (!m.alive) continue;
     }
 
-    if (Math.hypot(m.vx, m.vy) > 2) {
-      m.x = Math.max(32, Math.min(868, m.x + m.vx * worldDt));
-      m.y = Math.max(32, Math.min(568, m.y + m.vy * worldDt));
+    // 헤모드론 퀸 분신: 5초마다 0.5초 동안 검은빛 미세 점멸 타이머 갱신
+    if (m.isCloneOf) {
+      if ((m.darkBlinkTimer || 0) > 0) {
+        m.darkBlinkTimer = Math.max(0, m.darkBlinkTimer - worldDt);
+      } else {
+        m.blinkTimer = (m.blinkTimer ?? 5.0) - worldDt;
+        if (m.blinkTimer <= 0) {
+          m.darkBlinkTimer = 0.5;
+          m.blinkTimer = 5.0;
+        }
+      }
+    }
+
+    const isFixedUnit = Boolean(m.noKnockback || m.stationary || m.id === 'boss_agg_d0' || m.bossPartOf === 'boss_agg_d0');
+    if (isFixedUnit) {
+      m.vx = 0;
+      m.vy = 0;
+    } else if (Math.hypot(m.vx, m.vy) > 2) {
+      const mzb = (typeof getZoneBounds === 'function') ? getZoneBounds(z) : { w: 900, h: 600 };
+      m.x = Math.max(32, Math.min(mzb.w - 32, m.x + m.vx * worldDt));
+      m.y = Math.max(32, Math.min(mzb.h - 32, m.y + m.vy * worldDt));
       m.vx *= Math.pow(0.05, worldDt);
       m.vy *= Math.pow(0.05, worldDt);
     } else {
@@ -956,6 +1070,24 @@ function stepSimulation(rawDt) {
     // ★ v2.0 보스 세라피리아 전용 AI
     if (m.kind === 'boss_seraphiria') {
       if (stepSeraphiriaBossAI(m, p, worldDt)) bossVulnerableActive = true;
+      continue;
+    }
+
+    // ★ v2.1 테크노리아 보스 3종 전용 AI (헤모드론 퀸, 베놈 어보미네이션, AGG-D0)
+    if (m.kind === 'boss_hemodrone' && m.isBoss && typeof stepHemodroneBossAI === 'function') {
+      if (stepHemodroneBossAI(m, p, worldDt)) bossVulnerableActive = true;
+      continue;
+    }
+    if (m.kind === 'boss_abomination' && typeof stepAbominationBossAI === 'function') {
+      if (stepAbominationBossAI(m, p, worldDt)) bossVulnerableActive = true;
+      continue;
+    }
+    if (m.kind === 'boss_agg_d0' && typeof stepAggD0BossAI === 'function') {
+      if (stepAggD0BossAI(m, p, worldDt)) bossVulnerableActive = true;
+      continue;
+    }
+    if (m.stationary) {
+      m.animPhase += worldDt * 2.5;
       continue;
     }
 
@@ -1001,18 +1133,20 @@ function stepSimulation(rawDt) {
           }
         }
         const dirLen = Math.max(0.01, Math.hypot(dirX, dirY));
-        const mnx = Math.max(32, Math.min(868, m.x + (dirX / dirLen) * curSpd * worldDt));
-        const mny = Math.max(32, Math.min(568, m.y + (dirY / dirLen) * curSpd * worldDt));
+        const mzb2 = (typeof getZoneBounds === 'function') ? getZoneBounds(z) : { w: 900, h: 600 };
+        const mnx = Math.max(32, Math.min(mzb2.w - 32, m.x + (dirX / dirLen) * curSpd * worldDt));
+        const mny = Math.max(32, Math.min(mzb2.h - 32, m.y + (dirY / dirLen) * curSpd * worldDt));
         if (!collidesObstacle(mnx, m.y, m.r)) m.x = mnx;
         if (!collidesObstacle(m.x, mny, m.r)) m.y = mny;
         resolveObstacleOverlap(m);
       }
     } else if (m.state === 'TELEGRAPH') {
       if (!isRangedKind && dist > p.r + m.r - 2) {
+        const mzbT = (typeof getZoneBounds === 'function') ? getZoneBounds(z) : { w: 900, h: 600 };
         const lx = (p.x - m.x) / Math.max(1, dist);
         const ly = (p.y - m.y) / Math.max(1, dist);
-        m.x = Math.max(32, Math.min(868, m.x + lx * curSpd * 0.55 * worldDt));
-        m.y = Math.max(32, Math.min(568, m.y + ly * curSpd * 0.55 * worldDt));
+        m.x = Math.max(32, Math.min(mzbT.w - 32, m.x + lx * curSpd * 0.55 * worldDt));
+        m.y = Math.max(32, Math.min(mzbT.h - 32, m.y + ly * curSpd * 0.55 * worldDt));
       }
       m.timer -= worldDt;
       if (m.timer <= 0) {
@@ -1066,7 +1200,17 @@ function stepSimulation(rawDt) {
           }
           if (nowDist <= hitR + p.r) {
             const rawAtk = m.isBoss && m.enraged ? Math.round(mEffStats.atk * 1.30) : mEffStats.atk;
+            const hpBeforeHit = p.hp;
             applyEnemyDamageToPlayer(rawAtk, m.name, m.lv, Boolean(m.isBoss), null, mEffStats.element || 'none');
+            const dealtToP = Math.max(0, hpBeforeHit - p.hp);
+            if (dealtToP > 0 && m.summonedBy && m.lifestealToBossRatio) {
+              const ownerBoss = state.monsters.find(b => b.id === m.summonedBy && b.zone === state.zoneId && b.alive);
+              if (ownerBoss) {
+                const heal = Math.round(dealtToP * m.lifestealToBossRatio);
+                ownerBoss.hp = Math.min(ownerBoss.maxHp, ownerBoss.hp + heal);
+                state.effects.push({ kind: 'dmg_text', x: ownerBoss.x, y: ownerBoss.y - 34, text: `🩸+${heal}`, color: '#fb7185', ttl: 0.7 });
+              }
+            }
           }
         }
       }

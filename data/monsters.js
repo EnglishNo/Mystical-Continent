@@ -71,18 +71,18 @@ if (typeof MONSTER_STAT_TABLE === 'undefined') {
 
   // 9) 비어 케이브 : 맥주 냄새가 나는 동굴 통로 01~03 (beer_cave_1 ~ 3) (Lv.16~18)
   //    - 바이킹 세트 장비(5%)
-  m_bc1_1: { lv: 16, hp: 980,  atk: 180, def: 55, spd: 110, exp: 480, gold: 300, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }] },
-  m_bc1_2: { lv: 16, hp: 940,  atk: 184, def: 53, spd: 106, exp: 490, gold: 310, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }] },
-  m_bc1_3: { lv: 16, hp: 1120, atk: 178, def: 60, spd: 100, exp: 500, gold: 315, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }] },
+  m_bc1_1: { lv: 16, hp: 980,  atk: 180, def: 55, spd: 110, exp: 480, gold: 300, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc1_2: { lv: 16, hp: 940,  atk: 184, def: 53, spd: 106, exp: 490, gold: 310, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc1_3: { lv: 16, hp: 1120, atk: 178, def: 60, spd: 100, exp: 500, gold: 315, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
 
-  m_bc2_1: { lv: 17, hp: 1140, atk: 196, def: 60, spd: 120, exp: 540, gold: 340, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }] },
-  m_bc2_2: { lv: 17, hp: 1080, atk: 200, def: 58, spd: 105, exp: 550, gold: 350, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }] },
-  m_bc2_3: { lv: 17, hp: 1260, atk: 192, def: 65, spd: 102, exp: 560, gold: 355, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }] },
+  m_bc2_1: { lv: 17, hp: 1140, atk: 196, def: 60, spd: 120, exp: 540, gold: 340, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc2_2: { lv: 17, hp: 1080, atk: 200, def: 58, spd: 105, exp: 550, gold: 350, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc2_3: { lv: 17, hp: 1260, atk: 192, def: 65, spd: 102, exp: 560, gold: 355, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
 
-  m_bc3_1: { lv: 18, hp: 1240, atk: 210, def: 64, spd: 112, exp: 600, gold: 380, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }] },
-  m_bc3_2: { lv: 18, hp: 1180, atk: 214, def: 62, spd: 108, exp: 610, gold: 390, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }] },
-  m_bc3_3: { lv: 18, hp: 1380, atk: 222, def: 68, spd: 122, exp: 625, gold: 400, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }] },
-  m_bc3_4: { lv: 18, hp: 1220, atk: 218, def: 64, spd: 108, exp: 620, gold: 395, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }] },
+  m_bc3_1: { lv: 18, hp: 1240, atk: 210, def: 64, spd: 112, exp: 600, gold: 380, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc3_2: { lv: 18, hp: 1180, atk: 214, def: 62, spd: 108, exp: 610, gold: 390, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc3_3: { lv: 18, hp: 1380, atk: 222, def: 68, spd: 122, exp: 625, gold: 400, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc3_4: { lv: 18, hp: 1220, atk: 218, def: 64, spd: 108, exp: 620, gold: 395, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
 
   // 10) 에리크의 방 (erik_room) — 보스 붉은 바이킹 전사 에리크 (Lv.19, 보스 체력 유지)
   boss_erik: { lv: 19, hp: 14500, atk: 242, def: 145, spd: 122, exp: 1800, gold: 1600, drop: 'potion_elixir', bonusDrops: [{ item: 'erik_red_leather_armor', chance: 0.10 }, { item: 'erik_red_beard', chance: 0.30 }] },
@@ -117,7 +117,7 @@ if (typeof MONSTER_STAT_TABLE === 'undefined') {
 }
 if (typeof applyMonsterStatConfig === 'undefined') {
   window.applyMonsterStatConfig = function(spawnObj) {
-    const cfg = (typeof MONSTER_STAT_TABLE !== 'undefined' && MONSTER_STAT_TABLE[spawnObj.id]) || {};
+    const cfg = (typeof MONSTER_STAT_TABLE !== 'undefined' && MONSTER_STAT_TABLE[spawnObj.id]) || (typeof TECHNORIA_MONSTER_STATS !== 'undefined' && TECHNORIA_MONSTER_STATS[spawnObj.id]) || {};
     const hpVal = cfg.hp ?? spawnObj.hp ?? 100;
     return {
       ...spawnObj,
@@ -130,6 +130,8 @@ if (typeof applyMonsterStatConfig === 'undefined') {
       exp: cfg.exp ?? spawnObj.exp ?? 30,
       gold: cfg.gold ?? spawnObj.gold ?? 20,
       element: cfg.element ?? spawnObj.element ?? 'none',
+      elixirChance: cfg.elixirChance ?? spawnObj.elixirChance ?? null,
+      noReward: Boolean(cfg.noReward || spawnObj.noReward),
       statusEffects: {},
       drop: cfg.drop ?? spawnObj.drop ?? 'potion_hp',
       bonusDrops: Array.isArray(cfg.bonusDrops) ? cfg.bonusDrops.map(d => ({ ...d })) : (spawnObj.bonusDrops || [])
@@ -237,6 +239,9 @@ function createInitialMonsters() {
     { id: 'boss_seraphiria', name: '해적들의 여왕 『해왕』 세라피리아 더 파이럿', kind: 'boss_seraphiria', faction: 'pirate_elite', bossType: 'seraphiria', zone: 'vs_pirate_queen', x: 540, y: 300, animPhase: 0.0, r: 40, pattern: 'stealth_ambush', isBoss: true, enraged: false, phase2Triggered: false, stealthed: false, stealthTimer: 0, dashComboLeft: 0, patIdx: 0, patternCooldown: 7.0 }
   ];
 
+  if (typeof getTechnoriaMonsterSpawns === 'function') {
+    rawSpawns.push(...getTechnoriaMonsterSpawns());
+  }
   const statApplier = typeof applyMonsterStatConfig === 'function' ? applyMonsterStatConfig : (x => x);
   return rawSpawns.map(sp => statApplier({
     ...sp,

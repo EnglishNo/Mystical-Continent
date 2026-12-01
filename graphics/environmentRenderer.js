@@ -3,6 +3,182 @@ function renderZoneEnvironment(ctx, z, animClock) {
   const zid = z.id;
   const tSec = animClock * 0.001;
 
+  if (zid && zid.startsWith('technoria_')) {
+    const W = (typeof getZoneBounds === 'function') ? getZoneBounds(z).w : LOGICAL_W;
+    const H = (typeof getZoneBounds === 'function') ? getZoneBounds(z).h : LOGICAL_H;
+
+    // [야외 1] 테크노리아 베이스 캠프 (해안 초원 + 남쪽 바다/파도 + 우측 세이렌 부두 + 흙길 + 섬 안개)
+    if (z.theme === 'technoria_camp_outdoor') {
+      const grassGrad = ctx.createLinearGradient(0, 0, 0, H);
+      grassGrad.addColorStop(0, '#183624');
+      grassGrad.addColorStop(0.68, '#234a30');
+      grassGrad.addColorStop(0.76, '#c2a673');
+      grassGrad.addColorStop(1, '#1d6fa3');
+      ctx.fillStyle = grassGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 야외 풀숲·이끼 군락
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.11)';
+      for (let gx = 120; gx < W; gx += 260) {
+        ctx.beginPath(); ctx.ellipse(gx, 160 + (gx % 3) * 35, 110, 48, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // 캠프 중앙을 가로지르는 흙길
+      ctx.fillStyle = 'rgba(161, 132, 92, 0.42)';
+      ctx.fillRect(40, 265, W - 180, 92);
+
+      // 오른쪽 해변 모래사장 & 바다
+      const rightBeachGrad = ctx.createLinearGradient(W - 210, 0, W - 120, 0);
+      rightBeachGrad.addColorStop(0, 'rgba(194, 166, 115, 0)');
+      rightBeachGrad.addColorStop(0.55, '#c2a673');
+      rightBeachGrad.addColorStop(1, '#1b6ca8');
+      ctx.fillStyle = rightBeachGrad;
+      ctx.fillRect(W - 210, 0, 90, H);
+      ctx.fillStyle = '#1b6ca8';
+      ctx.fillRect(W - 135, 0, 135, H);
+
+      // 남쪽 푸른 해안과 파도
+      ctx.fillStyle = '#1b6ca8';
+      ctx.fillRect(0, H - 115, W, 115);
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.lineWidth = 2.5;
+      for (let wy = H - 92; wy < H - 15; wy += 32) {
+        ctx.beginPath();
+        for (let wx = 0; wx <= W; wx += 40) {
+          const yOff = Math.sin(wx * 0.02 + tSec * 2.2 + wy) * 5;
+          if (wx === 0) ctx.moveTo(wx, wy + yOff);
+          else ctx.lineTo(wx, wy + yOff);
+        }
+        ctx.stroke();
+      }
+      // 오른쪽 바다 세로 파도결
+      for (let wx = W - 108; wx < W - 12; wx += 34) {
+        ctx.beginPath();
+        for (let wy = 0; wy <= H; wy += 35) {
+          const xOff = Math.sin(wy * 0.025 + tSec * 2.1 + wx) * 5;
+          if (wy === 0) ctx.moveTo(wx + xOff, wy);
+          else ctx.lineTo(wx + xOff, wy);
+        }
+        ctx.stroke();
+      }
+      // 우측 바다 위로 뻗은 세이렌 정박 목조 부두
+      ctx.fillStyle = '#6b4226';
+      ctx.fillRect(W - 260, 285, 175, 190);
+      ctx.strokeStyle = '#3f2312';
+      ctx.lineWidth = 2;
+      for (let py = 300; py < 470; py += 18) {
+        ctx.beginPath(); ctx.moveTo(W - 260, py); ctx.lineTo(W - 85, py); ctx.stroke();
+      }
+      return;
+    }
+
+    // [야외 2] 유적지로 향하는 길 (안개 자욱한 야외 숲길·이끼 돌길)
+    if (z.theme === 'technoria_road_outdoor') {
+      const roadBg = ctx.createLinearGradient(0, 0, 0, H);
+      roadBg.addColorStop(0, '#0e2418');
+      roadBg.addColorStop(0.5, '#193b27');
+      roadBg.addColorStop(1, '#0d2116');
+      ctx.fillStyle = roadBg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 흙과 자갈로 된 야외 오솔길
+      ctx.fillStyle = 'rgba(133, 114, 86, 0.38)';
+      ctx.fillRect(0, 235, W, 130);
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.10)';
+      for (let gx = 100; gx < W; gx += 220) {
+        ctx.beginPath(); ctx.ellipse(gx, 110, 95, 42, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(gx + 90, 490, 105, 44, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // 낡은 고대 돌판 디딤돌
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
+      for (let sx = 120; sx < W - 120; sx += 110) {
+        ctx.fillRect(sx, 275 + ((sx / 110) % 2) * 18, 48, 28);
+      }
+
+      return;
+    }
+
+    // [야외 3] 유적지 입구 (야외 숲/초원 앞 이끼 낀 거대 고대 신전 석문 외벽)
+    if (z.theme === 'technoria_entrance_outdoor') {
+      const entBg = ctx.createRadialGradient(W * 0.55, H * 0.5, 80, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+      entBg.addColorStop(0, '#243c2e');
+      entBg.addColorStop(0.65, '#172b20');
+      entBg.addColorStop(1, '#0d1a13');
+      ctx.fillStyle = entBg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 야외 고대 석조 광장 바닥
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.5, 310, 290, 0, 0, Math.PI * 2); ctx.fill();
+      // 서쪽 거대한 고대 신전 석벽 & 아치형 입구
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 40, 125, H - 80);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(10, H * 0.5 - 88, 95, 176);
+      // 석벽 위 덩굴·이끼
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.32)';
+      ctx.fillRect(16, 90, 88, 34);
+      ctx.fillRect(22, H - 170, 82, 40);
+
+      return;
+    }
+
+    // [실내] 유적지 내부 / 녹광 지하 / 골렘 제조실 / 발전소 통제실
+    const isVerdant = z.theme === 'technoria_verdant' || z.theme === 'technoria_boss_verdant';
+    const isGolem = z.theme === 'technoria_golem' || z.theme === 'technoria_control_room' || z.theme === 'technoria_stairs';
+    const isControl = z.theme === 'technoria_control_room';
+
+    const bgGrad = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, Math.max(W, H) * 0.72);
+    if (isControl) {
+      bgGrad.addColorStop(0, '#271a2d');
+      bgGrad.addColorStop(0.65, '#171526');
+      bgGrad.addColorStop(1, '#090a12');
+    } else if (isVerdant) {
+      bgGrad.addColorStop(0, '#133d29');
+      bgGrad.addColorStop(0.65, '#0b261a');
+      bgGrad.addColorStop(1, '#05120c');
+    } else if (isGolem) {
+      bgGrad.addColorStop(0, '#292f40');
+      bgGrad.addColorStop(0.65, '#1b202e');
+      bgGrad.addColorStop(1, '#0e111a');
+    } else {
+      bgGrad.addColorStop(0, '#213142');
+      bgGrad.addColorStop(0.65, '#15212e');
+      bgGrad.addColorStop(1, '#0a1119');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.strokeStyle = isVerdant ? 'rgba(74, 222, 128, 0.10)' : (isControl ? 'rgba(239, 68, 68, 0.12)' : 'rgba(56, 189, 248, 0.09)');
+    ctx.lineWidth = 1;
+    for (let gx = 40; gx < W; gx += 60) {
+      ctx.beginPath(); ctx.moveTo(gx, 40); ctx.lineTo(gx, H - 40); ctx.stroke();
+    }
+    for (let gy = 40; gy < H; gy += 60) {
+      ctx.beginPath(); ctx.moveTo(40, gy); ctx.lineTo(W - 40, gy); ctx.stroke();
+    }
+
+    const pulse = 0.55 + 0.35 * Math.sin(tSec * 2.2);
+    ctx.strokeStyle = isVerdant
+      ? `rgba(74, 222, 128, ${0.28 * pulse})`
+      : (isControl ? `rgba(239, 68, 68, ${0.35 * pulse})` : `rgba(56, 189, 248, ${0.26 * pulse})`);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, isControl ? 170 : 120, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (isVerdant) {
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.07)';
+      for (let i = 0; i < 8; i++) {
+        const fx = ((i * 210 + tSec * 14) % (W + 180)) - 90;
+        const fy = 110 + (i % 4) * (H / 4.2) + Math.sin(tSec + i) * 16;
+        ctx.beginPath(); ctx.ellipse(fx, fy, 130, 46, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+    return;
+  }
+
   if (zid === 'forest_town') {
     // 1. 몽환적인 에메랄드 숲 바닥 그라데이션
     const bgGrad = ctx.createRadialGradient(450, 300, 60, 450, 300, 540);

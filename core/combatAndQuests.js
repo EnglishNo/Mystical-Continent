@@ -157,7 +157,7 @@ function closeNpcDialog(silent = false) {
 // 해당 NPC가 현재 섬 항해 기능을 제공할 수 있는 항해사인지 판정 (메인 7장 클리어 이후 활성화)
 function canNpcOfferSailing(npc) {
   if (!npc) return false;
-  const isNav = Boolean(npc.canSail || ['navigator_seiren', 'seiren_flower', 'seiren_beercave', 'navigator_minato'].includes(npc.id));
+  const isNav = Boolean(npc.canSail || ['navigator_seiren', 'seiren_flower', 'seiren_beercave', 'navigator_minato', 'seiren_technoria'].includes(npc.id));
   if (!isNav) return false;
   const q7 = getQuestState('main_7');
   return q7 && q7.status === 'completed';
@@ -205,6 +205,10 @@ function isZoneEntryAllowed(targetZoneId) {
 
 function isPortalUnlocked(portal) {
   if (!portal) return false;
+  if (portal.lockWhileBossAlive) {
+    const aliveBoss = state.monsters.some(m => m.zone === state.zoneId && m.isBoss && m.alive);
+    if (aliveBoss) return false;
+  }
   if (portal.unlockQuestId) {
     const mode = portal.unlockMode || 'active_or_completed';
     if (!isQuestConditionSatisfied(portal.unlockQuestId, mode)) return false;
@@ -213,6 +217,10 @@ function isPortalUnlocked(portal) {
 }
 
 function getZoneLockReason(targetZoneId, portal = null) {
+  if (portal && portal.lockWhileBossAlive) {
+    const aliveBoss = state.monsters.some(m => m.zone === state.zoneId && m.isBoss && m.alive);
+    if (aliveBoss) return '보스 처치 후 개방';
+  }
   const rule = ZONE_ENTRY_CONDITIONS[targetZoneId];
   const questId = (portal && portal.unlockQuestId) || (rule && rule.questId);
   const mode = (portal && portal.unlockMode) || (rule && rule.mode) || 'completed';
@@ -458,6 +466,76 @@ function tryTriggerPirateSetBurst(derived) {
   addLog('🏴‍☠️ [해적 3세트 발동!] 공격 중 8% 확률이 터져 사방으로 원형 해적 투사체를 발사합니다! (쿨타임 10초)');
 }
 
+
+// [v2.1 신규 세트/고유 장비 적중 효과 통합 처리]
+// - 헤모드론의 흡혈침 마스크: 25% 확률로 가한 피해의 1%만큼 체력 회복
+// - 녹명 3세트: 10% 확률로 10초간 녹광 부여 + 독 속성 추가 피해(피해량의 5%)
+// - 골렘 3세트: 5% 확률로 5초간 기절 부여
+// - 어보미네이션 크리스탈 펜던트: 10% 확률로 플레이어 중심 독 속성 지진(공격력 10% 피해 + 10초 확정 녹광, 쿨타임 10초)
+function applyV21OnHitEquipmentEffects(targetMonster, dealtDmg, derived) {
+  if (!targetMonster || !derived || dealtDmg <= 0) return;
+  const p = state.player;
+
+  // 1) 헤모드론의 흡혈침 마스크 (25% 확률, 데미지의 1% 체력 회복)
+  if (derived.hasHemodroneMask && Math.random() < 0.25) {
+    const heal = Math.max(1, Math.round(dealtDmg * 0.01));
+    p.hp = Math.min(derived.maxHp, p.hp + heal);
+    state.effects.push({ kind: 'dmg_text', x: p.x, y: p.y - 30, text: `🩸+${heal}`, color: '#fb7185', ttl: 0.55 });
+  }
+
+  // 2) 녹명 3세트 (10% 확률 10초 녹광 + 독 속성 추가 피해 5%)
+  if (derived.verdant3Set && targetMonster.alive && Math.random() < 0.10) {
+    if (typeof applyStatusEffect === 'function') {
+      applyStatusEffect(targetMonster, 'verdant_glow', 10.0, false);
+    }
+    const rawPoisonExtra = Math.max(1, Math.round(dealtDmg * 0.05));
+    const pRes = (typeof calculateElementalDamage === 'function')
+      ? calculateElementalDamage(rawPoisonExtra, 'poison', targetMonster.element || 'none', derived.elementBonusDmg)
+      : { finalDmg: rawPoisonExtra };
+    targetMonster.hp = Math.max(0, targetMonster.hp - pRes.finalDmg);
+    state.effects.push({ kind: 'dmg_text', x: targetMonster.x + 12, y: targetMonster.y - 34, text: `☠️-${pRes.finalDmg}`, color: '#a855f7', ttl: 0.6 });
+    if (targetMonster.hp <= 0 && targetMonster.alive) {
+      onMonsterDefeated(targetMonster);
+    }
+  }
+
+  // 3) 골렘 3세트 (5% 확률 5초 기절)
+  if (derived.golem3Set && targetMonster.alive && Math.random() < 0.05) {
+    if (typeof applyStatusEffect === 'function') {
+      applyStatusEffect(targetMonster, 'stun', 5.0, false);
+    }
+  }
+
+  // 4) 어보미네이션 크리스탈 펜던트 (10% 확률, 쿨타임 10초 독 속성 지진 -> 공격력 10% 피해 + 10초 확정 녹광)
+  if (derived.hasAbominationPendant && (p.abominationQuakeCdTimer || 0) <= 0 && Math.random() < 0.10) {
+    p.abominationQuakeCdTimer = 10.0;
+    const quakeRadius = 175;
+    const quakeBase = Math.max(1, Math.round(derived.atk * 0.10));
+    state.screenShake = Math.max(state.screenShake || 0, 10);
+    state.effects.push({ kind: 'quake_crater', x: p.x, y: p.y, r: quakeRadius, ttl: 0.6, maxTtl: 0.6 });
+    spawnParticles(p.x, p.y, 32, ['#4ade80', '#a855f7', '#22c55e', '#ffffff'], 240, 5, 0.55);
+    addLog('☣️ [어보미네이션 크리스탈 펜던트 발동!] 플레이어 중심으로 독 속성 지진이 발생했습니다! (쿨타임 10초)');
+    state.monsters.forEach(mon => {
+      if (mon.zone === state.zoneId && mon.alive && !mon.stealthed && !mon.invincible) {
+        if (Math.hypot(mon.x - p.x, mon.y - p.y) <= quakeRadius + mon.r) {
+          const qRes = (typeof calculateElementalDamage === 'function')
+            ? calculateElementalDamage(quakeBase, 'poison', mon.element || 'none', derived.elementBonusDmg)
+            : { finalDmg: quakeBase };
+          mon.hp = Math.max(0, mon.hp - qRes.finalDmg);
+          mon.flash = 0.16;
+          state.effects.push({ kind: 'dmg_text', x: mon.x, y: mon.y - 26, text: `☣️지진 -${qRes.finalDmg}`, color: '#4ade80', ttl: 0.7 });
+          if (typeof applyStatusEffect === 'function') {
+            applyStatusEffect(mon, 'verdant_glow', 10.0, false);
+          }
+          if (mon.hp <= 0 && mon.alive) {
+            onMonsterDefeated(mon);
+          }
+        }
+      }
+    });
+  }
+}
+
 function trySuspiciousPendantEvade(monsterLv = 1, isBoss = false) {
   if (isBoss) return false;
   const derived = getDerivedStats();
@@ -495,11 +573,15 @@ function performMeleeHit(originX, originY, fx, fy, radius, mult, label, isHeavyC
       const dist = Math.hypot(m.x - cx, m.y - cy);
       if (dist <= radius + m.r) {
         hitAny = true;
+        if (m.invincible) {
+          state.effects.push({ kind: 'dmg_text', x: m.x, y: m.y - 26, text: '🛡️ 무적!', color: '#38bdf8', ttl: 0.55 });
+          return;
+        }
         const isCrit = Math.random() < derived.crit;
         const mEff = (typeof getMonsterEffectiveStats === 'function') ? getMonsterEffectiveStats(m) : { def: Number(m.def || 0), element: m.element || 'none' };
-        const monsterDef = Number(mEff.def || 0);
+        const monsterDef = Math.round(Number(mEff.def || 0) * (m.tempDefMult ?? 1.0));
         const effAtk = Math.max(Math.round(derived.atk * 0.22), derived.atk - monsterDef);
-        let rawDmg = Math.max(1, Math.round(effAtk * mult * (isCrit ? 1.55 : 1.0)));
+        let rawDmg = Math.max(1, Math.round(effAtk * mult * (isCrit ? (derived.critDmgMult || 1.55) : 1.0)));
         const elemRes = (typeof calculateElementalDamage === 'function')
           ? calculateElementalDamage(rawDmg, attackElement, mEff.element || 'none', derived.elementBonusDmg)
           : { finalDmg: rawDmg, affinity: 'neutral', attackElement: 'none', multiplier: 1.0 };
@@ -517,7 +599,19 @@ function performMeleeHit(originX, originY, fx, fy, radius, mult, label, isHeavyC
           addLog(`${label} ➔ [Lv.${m.lv} ${m.name}]에게 ${dmg}${isCrit ? ' (치명타!)' : ''}${affinityTag} 피해!`);
         }
 
-        m.hp = Math.max(0, m.hp - dmg);
+        if ((m.overloadShieldHp || 0) > 0) {
+          m.overloadShieldHp = Math.max(0, m.overloadShieldHp - dmg);
+          state.effects.push({ kind: 'dmg_text', x: m.x, y: m.y - 40, text: `🛡️보호막 -${dmg}`, color: '#38bdf8', ttl: 0.6 });
+        } else {
+          m.hp = Math.max(0, m.hp - dmg);
+          // AGG-D0 양팔 공유 체력바 연동 (팔에 가한 피해만큼 본체 체력도 동기화 감소)
+          if (m.bossPartOf === 'boss_agg_d0') {
+            const mainBoss = state.monsters.find(b => b.id === 'boss_agg_d0' && b.zone === state.zoneId && b.alive);
+            if (mainBoss) {
+              mainBoss.hp = Math.max(Math.round(mainBoss.maxHp * 0.50), mainBoss.hp - dmg);
+            }
+          }
+        }
         m.flash = 0.18;
 
         // 보스 페이즈 2 전환 연출 (세라피리아는 전용 폭주 기운 방출 연출 재생)
@@ -535,11 +629,17 @@ function performMeleeHit(originX, originY, fx, fy, radius, mult, label, isHeavyC
           }
         }
 
-        const nx = (m.x - originX) / Math.max(1, dist);
-        const ny = (m.y - originY) / Math.max(1, dist);
-        const kb = m.isBoss ? knockbackForce * 0.22 : knockbackForce * 0.65;
-        m.vx = nx * kb;
-        m.vy = ny * kb;
+        const immuneKb = Boolean(m.noKnockback || m.stationary || m.id === 'boss_agg_d0' || m.bossPartOf === 'boss_agg_d0' || m.kind === 'boss_agg_d0' || (m.kind && m.kind.startsWith('boss_agg_d0_arm')));
+        if (!immuneKb) {
+          const nx = (m.x - originX) / Math.max(1, dist);
+          const ny = (m.y - originY) / Math.max(1, dist);
+          const kb = m.isBoss ? knockbackForce * 0.22 : knockbackForce * 0.65;
+          m.vx = nx * kb;
+          m.vy = ny * kb;
+        } else {
+          m.vx = 0;
+          m.vy = 0;
+        }
 
         p.hitCount += 1;
         p.hitComboDecay = 3.0;
@@ -557,9 +657,14 @@ function performMeleeHit(originX, originY, fx, fy, radius, mult, label, isHeavyC
         if (m.hp <= 0) {
           onMonsterDefeated(m);
         }
+        applyV21OnHitEquipmentEffects(m, dmg, derived);
       }
     }
   });
+
+  if (typeof knockbackTimeBombsFromAttack === 'function') {
+    knockbackTimeBombsFromAttack(originX, originY, radius);
+  }
 
   // 세라피리아 유도 투사체 등 플레이어 공격 1회 적중 시 소멸 가능한 투사체 격추 판정
   state.projectiles = state.projectiles.filter(proj => {
@@ -711,7 +816,8 @@ function useWarpItemToTown(item) {
     home_interior:  { x: 310, y: 300 },
     forest_town:    { x: 320, y: 300 },
     oceanblue_town: { x: 320, y: 300 },
-    minatomachi:    { x: 320, y: 300 }
+    minatomachi:         { x: 320, y: 300 },
+    technoria_base_camp: { x: 900, y: 320 }
   };
   const sp = spawnCoords[destTown] || { x: 320, y: 300 };
 
@@ -968,7 +1074,29 @@ function completeCurrentQuest() {
 function onMonsterDefeated(m) {
   m.alive = false;
   if (typeof clearStatusEffects === 'function') clearStatusEffects(m);
-  m.timer = m.isBoss ? 9999 : 3.2;
+  m.timer = (m.isBoss || m.noReward) ? 9999 : 3.2;
+
+  // 헤모드론 퀸 분신 처치 시 보스 최대 체력의 5%(광폭화 10%) 회복
+  if (m.isCloneOf) {
+    const ownerBoss = state.monsters.find(b => b.id === m.isCloneOf && b.zone === state.zoneId && b.alive);
+    if (ownerBoss) {
+      const heal = Math.round(ownerBoss.maxHp * (m.cloneHealRatio || 0.05));
+      ownerBoss.hp = Math.min(ownerBoss.maxHp, ownerBoss.hp + heal);
+      state.effects.push({ kind: 'dmg_text', x: ownerBoss.x, y: ownerBoss.y - 36, text: `🩸분신 회복 +${heal}`, color: '#fb7185', ttl: 0.9 });
+      addLog(`🩸 [분신 처치 함정!] 분신을 파괴해 헤모드론 퀸이 체력을 ${heal} 회복했습니다!`);
+    }
+    return;
+  }
+
+  // 소환수·AGG-D0 양팔 등 보상 없는 개체 처리
+  if (m.noReward) {
+    spawnParticles(m.x, m.y, 26, ['#94a3b8', '#f59e0b', '#ffffff'], 220, 5, 0.55);
+    if (m.bossPartOf === 'boss_agg_d0') {
+      addLog(`💥 [부위 파괴!] ${m.name}을(를) 파괴했습니다!`);
+    }
+    return;
+  }
+
   state.kills += 1;
 
   const p = state.player;
@@ -978,13 +1106,10 @@ function onMonsterDefeated(m) {
   p.gold += reward.gold;
   p.exp += reward.exp;
 
-  // 2) 몬스터 아이템 드랍 처리:
-  //    - 체력/마나 회복 소비 아이템(potion_hp, potion_elixir 등)은 20% 확률로 드랍
-  //    - bonusDrops / dropTable에 등록된 신규 세트 장비, 재료, 퀘스트 아이템(중요한 사진, 집무실 열쇠 등)을 모두 판정
   const droppedNames = [];
   if (m.drop && ITEMS[m.drop]) {
     const baseItem = ITEMS[m.drop];
-    const baseChance = baseItem.type === 'consumable' ? 0.20 : 1.0;
+    const baseChance = (m.elixirChance != null) ? Number(m.elixirChance) : (baseItem.type === 'consumable' ? 0.20 : 1.0);
     if (Math.random() < baseChance) {
       addItemToInventory(m.drop, 1);
       droppedNames.push(baseItem.name);
@@ -1106,6 +1231,25 @@ function onMonsterDefeated(m) {
     } else if (m.kind === 'boss_seraphiria') {
       state.storyFlags.seraphiriaDefeated = true;
       addLog('👑 [해적 여왕 토벌 완료!] 해적들의 여왕 『해왕』 세라피리아 더 파이럿을 물리쳤습니다! 오션블루 타운의 촌장 마리나에게 돌아가 보고하세요!');
+    } else if (m.kind === 'boss_hemodrone') {
+      state.storyFlags.hemodroneDefeated = true;
+      state.monsters = state.monsters.filter(s => s.summonedBy !== m.id && s.isCloneOf !== m.id);
+      addLog('👑 [헤모드론 퀸 토벌 완료!] 유적지 방 03의 헤모드론 퀸을 물리쳤습니다!');
+    } else if (m.kind === 'boss_abomination') {
+      state.storyFlags.abominationDefeated = true;
+      if (typeof clearGroundHazards === 'function') clearGroundHazards();
+      addLog('👑 [베놈 어보미네이션 토벌 완료!] 잠겨 있던 동쪽 통로 포털이 개방되었습니다!');
+    } else if (m.kind === 'boss_agg_d0') {
+      state.storyFlags.aggd0Defeated = true;
+      if (typeof clearGroundHazards === 'function') clearGroundHazards();
+      if (state.zones && state.zones.technoria_control_room) {
+        state.zones.technoria_control_room.name = '⚡ 발전소 통제실';
+      }
+      if (state.zones && state.zones.technoria_golem_hub) {
+        const ctrlPortal = state.zones.technoria_golem_hub.portals.find(pt => pt.target === 'technoria_control_room');
+        if (ctrlPortal) ctrlPortal.label = '⬆️ 발전소 통제실';
+      }
+      addLog('👑 [AGG-D0 토벌 완료!] 고대의 거대 골렘 AGG-D0를 격파했습니다! 구역 명칭이 [발전소 통제실]로 갱신되었습니다!');
     }
   }
 
@@ -1256,6 +1400,7 @@ function switchZone(targetZoneId, sx = 120, sy = 300, forceAllow = false) {
   state.player.y = sy;
   closeNpcDialog(true);
   if (typeof clearStatusEffects === 'function') clearStatusEffects(state.player);
+  if (typeof clearGroundHazards === 'function') clearGroundHazards();
   state.projectiles = [];
   state.slashArcs = [];
   state.monsters = createInitialMonsters();
