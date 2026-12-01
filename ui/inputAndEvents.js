@@ -434,6 +434,7 @@ window.addEventListener('keyup', (e) => {
 });
 
 function syncKeyboardJoystick() {
+  if (window.ESP32_USB_CONNECTED === true) return;
   if (joyDragging) return;
   if (!isGameViewVisible() || state.isTalkingToNpc || state.isModalOpen) {
     state.sensor.joyX = 0;

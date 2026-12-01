@@ -35,3 +35,16 @@ html, body {
       background: #334155;
       border-radius: 3px;
     }
+
+/* 시작/상태창: 상단 헤더에서 인벤토리·퀘스트·스킬 버튼만 숨김 (파일 저장·불러오기는 왼쪽에 표시) */
+body.view-mode-start #btnOpenInventoryModal,
+body.view-mode-start #btnOpenQuestModal,
+body.view-mode-start #btnOpenSkillModal {
+  display: none !important;
+}
+
+/* 게임 플레이 화면: 상단 헤더에서 로고·게임 제목 및 파일 불러오기 버튼 숨김 */
+body.view-mode-game #headerBrandBox,
+body.view-mode-game #btnImportSaveHeader {
+  display: none !important;
+}

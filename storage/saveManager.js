@@ -1290,7 +1290,7 @@ let USER_ID = (() => {
   USER_ID_PERSISTED = readStorage() === id || readCookie() === id;
   return id;
 })();
-document.getElementById('wsUrlInput').value = buildDefaultWsUrl(USER_ID);
+const _wsUrlInitEl = document.getElementById('wsUrlInput'); if (_wsUrlInitEl) _wsUrlInitEl.value = buildDefaultWsUrl(USER_ID);
 
 function adoptServerUserId(newId) {
   const clean = normalizeUuid(newId);
@@ -1359,9 +1359,10 @@ function normalizeServerSaveData(raw) {
 let wsRetry = 0, wsTimer = null, wsWanted = false, lastExtInputMs = 0, pingTimer = null;
 
 function setWsUi(connected, text) {
-  document.getElementById('wsStatusDot').className =
-    'w-2 h-2 rounded-full ' + (connected ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500');
-  document.getElementById('wsStatusText').textContent = text;
+  const _wsDot = document.getElementById('wsStatusDot');
+  if (_wsDot) _wsDot.className = 'w-2 h-2 rounded-full ' + (connected ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500');
+  const _wsTxt = document.getElementById('wsStatusText');
+  if (_wsTxt) _wsTxt.textContent = text;
 }
 
 function isGameViewVisible() {
@@ -1533,7 +1534,7 @@ const WS_HANDLERS = {
 };
 
 function connectWs() {
-  const url = document.getElementById('wsUrlInput').value.trim();
+  const _wsInp = document.getElementById('wsUrlInput'); const url = _wsInp ? _wsInp.value.trim() : '';
   wsWanted = true;
   clearTimeout(wsTimer);
   saveSync.ready = false;                                       // 새 연결에서 서버 동기화가 끝나기 전에는 저장 전송 안 함
@@ -1584,7 +1585,7 @@ function connectWs() {
   };
   ws.onerror = () => {};   // 항상 onclose가 뒤따름
 }
-document.getElementById('btnConnectWs').addEventListener('click', () => { wsRetry = 0; connectWs(); });
+const _btnConnectWs = document.getElementById('btnConnectWs'); if (_btnConnectWs) _btnConnectWs.addEventListener('click', () => { wsRetry = 0; connectWs(); });
 
 // ESP32 입력이 0.5초 이상 끊기면 조이스틱을 0으로 (안전장치)
 setInterval(() => {

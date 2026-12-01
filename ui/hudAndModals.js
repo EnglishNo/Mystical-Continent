@@ -689,6 +689,8 @@ function showMainView(viewName) {
   const vGame = document.getElementById('viewGame');
   closeModals();
   if (viewName === 'start') {
+    document.body.classList.add('view-mode-start');
+    document.body.classList.remove('view-mode-game');
     if (typeof keysDown !== 'undefined' && keysDown.clear) keysDown.clear();
     state.sensor.joyX = 0;
     state.sensor.joyY = 0;
@@ -699,6 +701,8 @@ function showMainView(viewName) {
     vGame.classList.add('hidden');
     vGame.classList.remove('flex');
   } else {
+    document.body.classList.add('view-mode-game');
+    document.body.classList.remove('view-mode-start');
     vStart.classList.add('hidden');
     vStart.classList.remove('flex');
     vGame.classList.remove('hidden');
