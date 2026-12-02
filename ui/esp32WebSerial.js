@@ -86,6 +86,7 @@
 
   // 퀵 메뉴 런처 및 가상 키보드 상태
   let quickMenuOpen = false;
+  let activeScrollTarget = null;
   let vkbOpen = false;
   let vkbTargetInput = null;
   let vkbMode = 'ko'; // 'ko' | 'en' | 'num'
@@ -352,6 +353,7 @@
       updateVirtualHover();
     } else {
       clearVirtualHover();
+      setActiveScrollTarget(null);
     }
   }
 
@@ -403,9 +405,39 @@
     updateVirtualHover();
   }
 
+  function isElementScrollable(el) {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    if (el.offsetParent === null) return false;
+    if ((el.scrollHeight || 0) <= (el.clientHeight || 0) + 2) return false;
+    try {
+      const ovY = window.getComputedStyle(el).overflowY;
+      return ovY === 'auto' || ovY === 'scroll' || ovY === 'overlay';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function findScrollableAtPoint(x, y) {
+    if (typeof document.elementFromPoint !== 'function') return null;
+    let el = document.elementFromPoint(x, y);
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (isElementScrollable(el)) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  function setActiveScrollTarget(el) {
+    activeScrollTarget = el || null;
+  }
+
   function clickAtVirtualCursor() {
+    const scrollEl = findScrollableAtPoint(vMouse.x, vMouse.y);
+    if (scrollEl) {
+      setActiveScrollTarget(scrollEl);
+    }
     const target = findClickableAtCursor();
-    if (!target) return false;
+    if (!target) return Boolean(scrollEl);
 
     const vkKey = target.getAttribute && target.getAttribute('data-vk-key');
     if (vkKey != null) {
@@ -837,6 +869,18 @@
 
   function scrollActiveModal(deltaY) {
     if (Math.abs(deltaY) < 0.25) return;
+    if (activeScrollTarget) {
+      if (document.body.contains(activeScrollTarget) && isElementScrollable(activeScrollTarget)) {
+        activeScrollTarget.scrollTop += deltaY * 18;
+        return;
+      }
+      setActiveScrollTarget(null);
+    }
+    const hoveredScroll = findScrollableAtPoint(vMouse.x, vMouse.y);
+    if (hoveredScroll) {
+      hoveredScroll.scrollTop += deltaY * 18;
+      return;
+    }
     const selectors = [
       '#inventoryGrid',
       '#questModalListContainer',
@@ -1199,6 +1243,7 @@
     resetInputStates();
     closeVirtualKeyboard();
     closeQuickMenu();
+    setActiveScrollTarget(null);
     setVirtualCursorVisible(false);
 
     // USB 정리
