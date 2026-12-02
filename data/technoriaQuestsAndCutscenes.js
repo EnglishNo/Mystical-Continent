@@ -759,11 +759,62 @@ function getCurrentKstDateString() {
   return `${y}-${m}-${d}`;
 }
 
+const DAILY_QUEST_LIMIT_PER_DAY = 4;
+
+function pickRandomDailyQuestIds(count = DAILY_QUEST_LIMIT_PER_DAY, seedIds = []) {
+  const validSet = new Set(V21_DAILY_QUESTS.map(dq => dq.id));
+  const picked = [];
+  for (const sid of (seedIds || [])) {
+    if (validSet.has(sid) && !picked.includes(sid) && picked.length < count) {
+      picked.push(sid);
+    }
+  }
+  const pool = V21_DAILY_QUESTS.map(dq => dq.id).filter(id => !picked.includes(id));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  while (picked.length < count && pool.length > 0) {
+    picked.push(pool.shift());
+  }
+  return picked;
+}
+
+function ensureTodayDailyQuestPool() {
+  if (typeof state === 'undefined' || !state) return [];
+  const validSet = new Set(V21_DAILY_QUESTS.map(dq => dq.id));
+  const existing = Array.isArray(state.dailyQuestIds)
+    ? [...new Set(state.dailyQuestIds.filter(id => validSet.has(id)))]
+    : [];
+  if (existing.length === DAILY_QUEST_LIMIT_PER_DAY) {
+    state.dailyQuestIds = existing;
+    return state.dailyQuestIds;
+  }
+  // 기존 세이브에 이미 진행 중이거나 완료한 일일 퀘스트가 있다면 우선 유지한 채 4개로 채움
+  const activeOrDone = V21_DAILY_QUESTS
+    .filter(dq => {
+      const st = state.questStates && state.questStates[dq.id];
+      return st && (st.status === 'active' || st.status === 'completed');
+    })
+    .map(dq => dq.id);
+  state.dailyQuestIds = pickRandomDailyQuestIds(DAILY_QUEST_LIMIT_PER_DAY, [...existing, ...activeOrDone]);
+  return state.dailyQuestIds;
+}
+
+function isDailyQuestAvailableToday(q) {
+  if (!q || q.category !== 'daily') return true;
+  const pool = ensureTodayDailyQuestPool();
+  return pool.includes(q.id);
+}
+
 function checkAndResetDailyQuestsKst(silent = false) {
   if (typeof state === 'undefined' || !state) return false;
   const todayKst = getCurrentKstDateString();
   if (!state.dailyQuestDateKst) {
     state.dailyQuestDateKst = todayKst;
+    ensureTodayDailyQuestPool();
     return false;
   }
   if (state.dailyQuestDateKst !== todayKst) {
@@ -771,17 +822,27 @@ function checkAndResetDailyQuestsKst(silent = false) {
     V21_DAILY_QUESTS.forEach(dq => {
       state.questStates[dq.id] = { status: 'unaccepted', progress: 0 };
     });
+    state.dailyQuestIds = pickRandomDailyQuestIds(DAILY_QUEST_LIMIT_PER_DAY);
     if (state.player && Array.isArray(state.player.inventory)) {
       const dailyItemIds = new Set(['daily_mech_chip', 'daily_verdant_sample', 'daily_golem_core', 'daily_ancient_log']);
       state.player.inventory = state.player.inventory.filter(it => !dailyItemIds.has(it.id));
     }
     if (!silent && typeof addLog === 'function') {
-      addLog(`☀️ [일일 퀘스트 초기화] 한국 시간 자정(${todayKst})이 되어 「테크노리아」 일일 조사 퀘스트 12종이 초기화되었습니다!`);
+      addLog(`☀️ [일일 퀘스트 초기화] 한국 시간 자정(${todayKst})이 되어 오늘의 「테크노리아」 일일 조사 퀘스트 ${DAILY_QUEST_LIMIT_PER_DAY}종이 새로 배정되었습니다!`);
     }
     if (typeof renderQuestUI === 'function') renderQuestUI();
     return true;
   }
+  ensureTodayDailyQuestPool();
   return false;
+}
+
+if (typeof setInterval === 'function') {
+  setInterval(() => {
+    if (typeof checkAndResetDailyQuestsKst === 'function') {
+      checkAndResetDailyQuestsKst(false);
+    }
+  }, 15000);
 }
 
 // ============================================================================

@@ -138,6 +138,7 @@ const state = {
   storyFlags: createDefaultStoryFlags(),
   seenCutscenes: [],
   dailyQuestDateKst: '',
+  dailyQuestIds: [],
   quest: {
     currentId: 1,
     progress: 0,

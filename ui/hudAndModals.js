@@ -396,12 +396,13 @@ function renderQuestUI() {
   }
 
   // 카테고리별 개수 라벨 갱신 및 하이라이트 (메인 / 미스틱 에리어 / 서브 / 일일 / 전체)
+  const visibleQuestsPool = QUESTS.filter(q => q.category !== 'daily' || (typeof isDailyQuestAvailableToday !== 'function' || isDailyQuestAvailableToday(q)));
   const catCounts = {
-    main: QUESTS.filter(q => q.category === 'main').length,
-    mystic: QUESTS.filter(q => q.category === 'mystic').length,
-    sub: QUESTS.filter(q => q.category === 'sub').length,
-    daily: QUESTS.filter(q => q.category === 'daily').length,
-    all: QUESTS.length
+    main: visibleQuestsPool.filter(q => q.category === 'main').length,
+    mystic: visibleQuestsPool.filter(q => q.category === 'mystic').length,
+    sub: visibleQuestsPool.filter(q => q.category === 'sub').length,
+    daily: visibleQuestsPool.filter(q => q.category === 'daily').length,
+    all: visibleQuestsPool.length
   };
   const catLabels = {
     Main: `👑 메인 (${catCounts.main})`,
@@ -443,7 +444,7 @@ function renderQuestUI() {
       const banner = document.createElement('div');
       banner.className = 'p-2.5 rounded-xl bg-amber-950/35 border border-amber-500/40 text-[11px] text-amber-200 font-semibold flex flex-wrap items-center justify-between gap-2';
       const kstDate = typeof getCurrentKstDateString === 'function' ? getCurrentKstDateString() : '';
-      banner.innerHTML = `<span>☀️ 일일 퀘스트는 테크노리아 12장 완료 후 해금되며, 매일 한국 표준시(KST) 00:00에 자동 초기화됩니다.</span><span class="font-mono text-amber-300">KST ${kstDate}</span>`;
+      banner.innerHTML = `<span>☀️ 일일 퀘스트는 테크노리아 12장 완료 후 해금되며, 매일 한국 표준시(KST) 00:00 정각에 12종 중 4종이 랜덤 배정·초기화됩니다.</span><span class="font-mono text-amber-300">KST ${kstDate}</span>`;
       listContainer.appendChild(banner);
     }
 

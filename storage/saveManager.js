@@ -119,6 +119,7 @@ function exportSavePayload(preserveTimestamp = false) {
     unlockedSailing: inferUnlockedSailingFromQuests(state.questStates, state.unlockedSailing),
     seenCutscenes: Array.isArray(state.seenCutscenes) ? [...state.seenCutscenes] : [],
     dailyQuestDateKst: state.dailyQuestDateKst || (typeof getCurrentKstDateString === 'function' ? getCurrentKstDateString() : ''),
+    dailyQuestIds: Array.isArray(state.dailyQuestIds) ? state.dailyQuestIds.slice(0, 4) : [],
     storyFlags: {
       ...(typeof createDefaultStoryFlags === 'function' ? createDefaultStoryFlags() : {}),
       ...(state.storyFlags || {})
@@ -434,6 +435,7 @@ function applySavedPayload(data) {
   state.unlockedSailing = inferUnlockedSailingFromQuests(state.questStates, data.unlockedSailing);
   state.seenCutscenes = Array.isArray(data.seenCutscenes) ? [...data.seenCutscenes] : [];
   state.dailyQuestDateKst = typeof data.dailyQuestDateKst === 'string' ? data.dailyQuestDateKst : '';
+  state.dailyQuestIds = Array.isArray(data.dailyQuestIds) ? data.dailyQuestIds.filter(id => typeof id === 'string').slice(0, 4) : [];
   if (typeof checkAndResetDailyQuestsKst === 'function') checkAndResetDailyQuestsKst(true);
   state.storyFlags = {
     ...(typeof createDefaultStoryFlags === 'function' ? createDefaultStoryFlags() : {}),

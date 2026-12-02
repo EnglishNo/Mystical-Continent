@@ -796,6 +796,9 @@ function checkAndProcessLevelUp() {
 
 function isQuestPrerequisiteMet(q) {
   if (!q) return false;
+  if (q.category === 'daily' && typeof isDailyQuestAvailableToday === 'function' && !isDailyQuestAvailableToday(q)) {
+    return false;
+  }
   if (state.player.level < (q.prereqMinLevel || 1)) return false;
   if (q.prereqQuestId) {
     const pre = state.questStates[q.prereqQuestId];
@@ -1460,6 +1463,7 @@ function addItemToInventory(itemId, count) {
 // ============================================================================
 function handleWorldInteraction() {
   if (!isGameViewVisible()) return;
+  if (typeof checkAndResetDailyQuestsKst === 'function') checkAndResetDailyQuestsKst(false);
   if (state.isTalkingToNpc) {
     advanceOrCloseNpcDialog(true);
     return;
