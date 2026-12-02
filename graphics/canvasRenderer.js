@@ -994,30 +994,7 @@ function renderCanvas(nowMs) {
         ctx.lineWidth = 2.2;
         ctx.stroke();
 
-        // 실제로 하늘에서 떨어지는 낙하체 비주얼 (낙석 / 거대 녹광석 / 지원 캡슐)
-        if (isRock || isVerdant || isCapsule) {
-          const dropY = h.y - (1 - prog) * 260;
-          // 낙하 궤적 수직선
-          ctx.strokeStyle = isVerdant ? 'rgba(74, 222, 128, 0.65)' : 'rgba(248, 113, 113, 0.65)';
-          ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(h.x, dropY); ctx.lineTo(h.x, h.y); ctx.stroke();
-          if (isVerdant) {
-            ctx.fillStyle = '#15803d'; ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(h.x, dropY - 26); ctx.lineTo(h.x + 20, dropY - 4);
-            ctx.lineTo(h.x + 12, dropY + 22); ctx.lineTo(h.x - 14, dropY + 20); ctx.lineTo(h.x - 22, dropY - 6);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
-          } else if (isCapsule) {
-            ctx.fillStyle = '#475569'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
-            ctx.fillRect(h.x - 14, dropY - 22, 28, 44); ctx.strokeRect(h.x - 14, dropY - 22, 28, 44);
-          } else {
-            ctx.fillStyle = '#57534e'; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(h.x - 18, dropY - 6); ctx.lineTo(h.x - 6, dropY - 20); ctx.lineTo(h.x + 15, dropY - 12);
-            ctx.lineTo(h.x + 19, dropY + 8); ctx.lineTo(h.x + 2, dropY + 18); ctx.lineTo(h.x - 16, dropY + 12);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
-          }
-        }
+        // 낙하 중인 낙석/녹광석/캡슐은 플레이어보다 위 레이어(ySortedDrawables 이후)에서 렌더링
       } else {
         const isVerdant = h.kind === 'verdant_meteor';
         const colFill = h.kind === 'poison_mist' ? 'rgba(168, 85, 247, 0.34)' : (isVerdant ? 'rgba(34, 197, 94, 0.34)' : 'rgba(74, 222, 128, 0.36)');
@@ -1027,31 +1004,41 @@ function renderCanvas(nowMs) {
         ctx.lineWidth = isVerdant ? 3 : 2.2;
         ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-        // 거대 녹광석 착탄 시 중앙에 발광 녹광석 결정 오브젝트 설치!
+        // 거대 녹광석 착탄 시 중앙 결정 오브젝트는 일반 오브젝트와 동일하게 Y-정렬 레이어에 등록
         if (isVerdant) {
-          const glowPulse = 0.65 + Math.sin(animClock * 0.012) * 0.25;
-          const cg = ctx.createRadialGradient(h.x, h.y - 6, 4, h.x, h.y - 6, 42);
-          cg.addColorStop(0, `rgba(190, 242, 100, ${glowPulse.toFixed(2)})`);
-          cg.addColorStop(1, 'rgba(34, 197, 94, 0)');
-          ctx.fillStyle = cg;
-          ctx.beginPath(); ctx.arc(h.x, h.y - 6, 42, 0, Math.PI * 2); ctx.fill();
-          // 중앙 메인 결정
-          ctx.fillStyle = '#15803d'; ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(h.x, h.y - 34); ctx.lineTo(h.x + 14, h.y - 8); ctx.lineTo(h.x + 10, h.y + 14);
-          ctx.lineTo(h.x - 10, h.y + 14); ctx.lineTo(h.x - 14, h.y - 8);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          // 좌우 보조 결정 파편
-          ctx.fillStyle = '#22c55e';
-          ctx.beginPath();
-          ctx.moveTo(h.x - 22, h.y - 16); ctx.lineTo(h.x - 8, h.y - 2); ctx.lineTo(h.x - 14, h.y + 14); ctx.lineTo(h.x - 24, h.y + 6);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(h.x + 22, h.y - 18); ctx.lineTo(h.x + 25, h.y + 6); ctx.lineTo(h.x + 12, h.y + 14); ctx.lineTo(h.x + 9, h.y - 2);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          // 중심 하이라이트
-          ctx.fillStyle = '#ecfccb';
-          ctx.beginPath(); ctx.moveTo(h.x, h.y - 26); ctx.lineTo(h.x + 5, h.y - 6); ctx.lineTo(h.x, h.y + 4); ctx.lineTo(h.x - 5, h.y - 6); ctx.closePath(); ctx.fill();
+          ySortedDrawables.push({
+            sortY: h.y,
+            draw: () => {
+              ctx.save();
+              const glowPulse = 0.65 + Math.sin(animClock * 0.012) * 0.25;
+              const cg = ctx.createRadialGradient(h.x, h.y - 6, 4, h.x, h.y - 6, 42);
+              cg.addColorStop(0, `rgba(190, 242, 100, ${glowPulse.toFixed(2)})`);
+              cg.addColorStop(1, 'rgba(34, 197, 94, 0)');
+              ctx.fillStyle = cg;
+              ctx.beginPath(); ctx.arc(h.x, h.y - 6, 42, 0, Math.PI * 2); ctx.fill();
+              // 바닥 그림자
+              ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+              ctx.beginPath(); ctx.ellipse(h.x, h.y + 13, 24, 7, 0, 0, Math.PI * 2); ctx.fill();
+              // 중앙 메인 결정
+              ctx.fillStyle = '#15803d'; ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.moveTo(h.x, h.y - 34); ctx.lineTo(h.x + 14, h.y - 8); ctx.lineTo(h.x + 10, h.y + 14);
+              ctx.lineTo(h.x - 10, h.y + 14); ctx.lineTo(h.x - 14, h.y - 8);
+              ctx.closePath(); ctx.fill(); ctx.stroke();
+              // 좌우 보조 결정 파편
+              ctx.fillStyle = '#22c55e';
+              ctx.beginPath();
+              ctx.moveTo(h.x - 22, h.y - 16); ctx.lineTo(h.x - 8, h.y - 2); ctx.lineTo(h.x - 14, h.y + 14); ctx.lineTo(h.x - 24, h.y + 6);
+              ctx.closePath(); ctx.fill(); ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(h.x + 22, h.y - 18); ctx.lineTo(h.x + 25, h.y + 6); ctx.lineTo(h.x + 12, h.y + 14); ctx.lineTo(h.x + 9, h.y - 2);
+              ctx.closePath(); ctx.fill(); ctx.stroke();
+              // 중심 하이라이트
+              ctx.fillStyle = '#ecfccb';
+              ctx.beginPath(); ctx.moveTo(h.x, h.y - 26); ctx.lineTo(h.x + 5, h.y - 6); ctx.lineTo(h.x, h.y + 4); ctx.lineTo(h.x - 5, h.y - 6); ctx.closePath(); ctx.fill();
+              ctx.restore();
+            }
+          });
         }
       }
       ctx.restore();
@@ -1079,6 +1066,42 @@ function renderCanvas(nowMs) {
   ySortedDrawables.sort((a, b) => a.sortY - b.sortY);
   for (const item of ySortedDrawables) {
     item.draw();
+  }
+
+  // 하늘에서 낙하 중인 낙석·거대 녹광석·지원 캡슐을 플레이어보다 위 레이어에 렌더링
+  if (Array.isArray(state.groundHazards)) {
+    for (const h of state.groundHazards) {
+      if (h.zone !== state.zoneId || h.phase !== 'warning') continue;
+      const isVerdant = h.kind === 'verdant_meteor';
+      const isRock = h.kind === 'falling_rock';
+      const isCapsule = h.kind === 'support_capsule';
+      if (!isRock && !isVerdant && !isCapsule) continue;
+      const maxT = h.maxTimer || 3.0;
+      const prog = Math.max(0, Math.min(1, 1 - (h.timer || 0) / maxT));
+      const dropY = h.y - (1 - prog) * 260;
+      ctx.save();
+      // 낙하 궤적 수직선
+      ctx.strokeStyle = isVerdant ? 'rgba(74, 222, 128, 0.65)' : 'rgba(248, 113, 113, 0.65)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(h.x, dropY); ctx.lineTo(h.x, h.y); ctx.stroke();
+      if (isVerdant) {
+        ctx.fillStyle = '#15803d'; ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(h.x, dropY - 26); ctx.lineTo(h.x + 20, dropY - 4);
+        ctx.lineTo(h.x + 12, dropY + 22); ctx.lineTo(h.x - 14, dropY + 20); ctx.lineTo(h.x - 22, dropY - 6);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (isCapsule) {
+        ctx.fillStyle = '#475569'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+        ctx.fillRect(h.x - 14, dropY - 22, 28, 44); ctx.strokeRect(h.x - 14, dropY - 22, 28, 44);
+      } else {
+        ctx.fillStyle = '#57534e'; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(h.x - 18, dropY - 6); ctx.lineTo(h.x - 6, dropY - 20); ctx.lineTo(h.x + 15, dropY - 12);
+        ctx.lineTo(h.x + 19, dropY + 8); ctx.lineTo(h.x + 2, dropY + 18); ctx.lineTo(h.x - 16, dropY + 12);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   for (const arc of state.slashArcs) {

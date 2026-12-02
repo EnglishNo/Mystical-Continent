@@ -1058,6 +1058,22 @@ function acceptQuestFromNpc(q, npcName, npcObj = null) {
 }
 
 // 퀘스트 완료 및 보상 지급 (다중 페이지 대사창 지원)
+function syncControlRoomZoneName() {
+  if (typeof state === 'undefined' || !state || !state.zones || !state.zones.technoria_control_room) return;
+  const q11 = typeof getQuestState === 'function' ? getQuestState('technoria_11') : null;
+  const q12 = typeof getQuestState === 'function' ? getQuestState('technoria_12') : null;
+  const revealed = Boolean(
+    (state.storyFlags && state.storyFlags.aggd0Defeated) ||
+    (q11 && (q11.status === 'completed' || (q11.status === 'active' && q11.progress >= 1))) ||
+    (q12 && (q12.status === 'active' || q12.status === 'completed'))
+  );
+  state.zones.technoria_control_room.name = revealed ? '⚡ 발전소 통제실' : '⚡ ???';
+  if (state.zones.technoria_golem_hub && Array.isArray(state.zones.technoria_golem_hub.portals)) {
+    const ctrlPortal = state.zones.technoria_golem_hub.portals.find(pt => pt.target === 'technoria_control_room');
+    if (ctrlPortal) ctrlPortal.label = revealed ? '⬆️ 발전소 통제실' : '⬆️ ???';
+  }
+}
+
 function completeQuestById(qId, npcName = '', npcObj = null) {
   const q = QUESTS.find(item => item.id === qId);
   if (!q) return;
@@ -1113,6 +1129,9 @@ function completeQuestById(qId, npcName = '', npcObj = null) {
     if (typeof playCutscene === 'function') {
       window._postDialogCallback = () => playCutscene('cutscene_t10_megaquake');
     }
+  } else if (q.id === 'technoria_11') {
+    state.storyFlags.aggd0Defeated = true;
+    syncControlRoomZoneName();
   } else if (q.id === 'technoria_12') {
     if (typeof grantTitleToPlayer === 'function') {
       grantTitleToPlayer('title_technoria_archaeologist');
@@ -1120,6 +1139,8 @@ function completeQuestById(qId, npcName = '', npcObj = null) {
       addItemToInventory('title_technoria_archaeologist', 1);
     }
     state.storyFlags.technoriaCompleted = true;
+    state.storyFlags.aggd0Defeated = true;
+    syncControlRoomZoneName();
     addLog('🏅 [칭호 획득!] 「테크노리아 수습 고고학자」 칭호와 [☀️ 테크노리아 일일 조사 퀘스트 12종]이 해금되었습니다!');
   } else if (q.id === 'main_14') {
     state.storyFlags.erikDefeated = true;
@@ -1424,13 +1445,7 @@ function onMonsterDefeated(m) {
     } else if (m.kind === 'boss_agg_d0') {
       state.storyFlags.aggd0Defeated = true;
       if (typeof clearGroundHazards === 'function') clearGroundHazards();
-      if (state.zones && state.zones.technoria_control_room) {
-        state.zones.technoria_control_room.name = '⚡ 발전소 통제실';
-      }
-      if (state.zones && state.zones.technoria_golem_hub) {
-        const ctrlPortal = state.zones.technoria_golem_hub.portals.find(pt => pt.target === 'technoria_control_room');
-        if (ctrlPortal) ctrlPortal.label = '⬆️ 발전소 통제실';
-      }
+      syncControlRoomZoneName();
       addLog('👑 [AGG-D0 토벌 완료!] 고대의 거대 골렘 AGG-D0를 격파했습니다! 구역 명칭이 [발전소 통제실]로 갱신되었습니다!');
       if (getQuestState('technoria_11').status === 'active') {
         const afterEnding = () => {
@@ -1622,6 +1637,7 @@ function switchZone(targetZoneId, sx = 120, sy = 300, forceAllow = false) {
     addLog('🌊 [오션블루 타운 도착!] 메인 6장 목표 달성! [오션블루 촌장 마리나]와 대화(Enter/F)하여 퀘스트를 완료하세요!');
   }
 
+  syncControlRoomZoneName();
   const zObj = state.zones[targetZoneId];
   addLog(`📍 [지역 이동] ${zObj.name}${zObj.isSafeZone ? ' (🛡️ 적이 없는 안전지대 - HP/MP 자동 회복)' : ''}(으)로 진입했습니다!`);
   if (typeof checkAndResetDailyQuestsKst === 'function') checkAndResetDailyQuestsKst(false);

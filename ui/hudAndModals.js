@@ -249,6 +249,7 @@ function renderStartScreenPlayerStatus() {
 }
 
 function updateAllUI() {
+  if (typeof syncControlRoomZoneName === 'function') syncControlRoomZoneName();
   const p = state.player;
   const derived = getDerivedStats();
   const cls = CLASSES[state.selectedClass] || CLASSES.knight;

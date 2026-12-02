@@ -123,13 +123,22 @@ function getZoneSolidColliders(z) {
     addSegmentedVerticalWall(colliders, 866, 34, portals, 64);
   }
 
+  // 착탄한 거대 녹광석 결정 오브젝트를 통과 불가 일반 오브젝트 충돌체로 등록
+  if (typeof state !== 'undefined' && Array.isArray(state.groundHazards)) {
+    for (const h of state.groundHazards) {
+      if (h.zone === zid && h.kind === 'verdant_meteor' && h.phase === 'active') {
+        colliders.push({ x: h.x - 22, y: h.y - 16, w: 44, h: 30, kind: 'verdant_monolith' });
+      }
+    }
+  }
+
   return colliders;
 }
 
 function getEffectiveColliderRect(ob) {
-  // 벽·바다·실내벽 등 경계 충돌체는 원본 좌표 그대로 유지하고,
+  // 벽·바다·실내벽·거대 녹광석 결정 등 경계/고정 충돌체는 원본 좌표 그대로 유지하고,
   // 나무·기둥·텐트·결정·포드 등 소품 오브젝트는 투명 여백에 걸리지 않도록 바닥 발밑 기준으로 충돌 박스 축소
-  const isBoundary = ob.kind === 'env_wall' || ob.kind === 'indoor_wall' || ob.kind === 'deep_water' || ob.kind === 'deep_water_and_flowerbed';
+  const isBoundary = ob.kind === 'env_wall' || ob.kind === 'indoor_wall' || ob.kind === 'deep_water' || ob.kind === 'deep_water_and_flowerbed' || ob.kind === 'verdant_monolith';
   if (isBoundary) return ob;
   const ix = Math.min(10, Math.floor(ob.w * 0.18));
   const it = Math.min(16, Math.floor(ob.h * 0.28));

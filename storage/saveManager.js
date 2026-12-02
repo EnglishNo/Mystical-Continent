@@ -437,6 +437,7 @@ function applySavedPayload(data) {
   state.dailyQuestDateKst = typeof data.dailyQuestDateKst === 'string' ? data.dailyQuestDateKst : '';
   state.dailyQuestIds = Array.isArray(data.dailyQuestIds) ? data.dailyQuestIds.filter(id => typeof id === 'string').slice(0, 4) : [];
   if (typeof checkAndResetDailyQuestsKst === 'function') checkAndResetDailyQuestsKst(true);
+  if (typeof syncControlRoomZoneName === 'function') syncControlRoomZoneName();
   state.storyFlags = {
     ...(typeof createDefaultStoryFlags === 'function' ? createDefaultStoryFlags() : {}),
     ...(data.storyFlags || {})
