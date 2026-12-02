@@ -136,6 +136,8 @@ const state = {
   // v2.0 항해 해금 목록 및 스토리 진행 플래그 (구버전 세이브 로드 시 안전하게 기본값으로 복원)
   unlockedSailing: ['oceanblue_town'],
   storyFlags: createDefaultStoryFlags(),
+  seenCutscenes: [],
+  dailyQuestDateKst: '',
   quest: {
     currentId: 1,
     progress: 0,

@@ -73,8 +73,10 @@ function stepGroundHazards(worldDt, p) {
           continue;
         } else if (h.kind === 'laser_beam') {
           h.phase = 'active';
-          h.timer = 0.55;
+          h.timer = 1.15;
+          h.maxActiveTimer = 1.15;
           h.hitDone = false;
+          state.screenShake = Math.max(state.screenShake || 0, 12);
           soundFX.play('heavy');
         } else {
           hazards.splice(i, 1);
@@ -478,15 +480,19 @@ function stepAbominationBossAI(m, p, worldDt) {
         m.aimAng = Math.atan2(p.y - m.y, p.x - m.x);
         addLog('☣️ [베놈 어보미네이션 독 브레스 조준!] 1초 후 전방에 독 브레스를 방출합니다!');
       } else {
-        // 패턴 3: 은신 후 4회(광폭화 8회) 낙하 착지 포효 -> 7.5초 기절 & 방어력 -75%
+        // 패턴 3: 은신 후 5회(광폭화 10회) 낙하 착지 포효 (정중앙 -> 좌상 -> 우상 -> 우하 -> 좌하 순) -> 7.5초 기절 & 방어력 -75%
         m.state = 'ABOM_LEAP_WARN';
         m.stealthed = true;
-        m.leapsTotal = m.enraged ? 8 : 4;
+        m.leapsTotal = m.enraged ? 10 : 5;
         m.leapIdx = 0;
-        const corners = [
-          { x: _tbBounds().w * 0.22, y: _tbBounds().h * 0.25 }, { x: _tbBounds().w * 0.78, y: _tbBounds().h * 0.25 }, { x: _tbBounds().w * 0.78, y: _tbBounds().h * 0.75 }, { x: _tbBounds().w * 0.22, y: _tbBounds().h * 0.75 }
+        const leapPoints = [
+          { x: _tbBounds().w * 0.50, y: _tbBounds().h * 0.50 },
+          { x: _tbBounds().w * 0.22, y: _tbBounds().h * 0.25 },
+          { x: _tbBounds().w * 0.78, y: _tbBounds().h * 0.25 },
+          { x: _tbBounds().w * 0.78, y: _tbBounds().h * 0.75 },
+          { x: _tbBounds().w * 0.22, y: _tbBounds().h * 0.75 }
         ];
-        const pt = m.enraged ? corners[Math.floor(Math.random() * 4)] : corners[0];
+        const pt = m.enraged ? leapPoints[Math.floor(Math.random() * 5)] : leapPoints[0];
         m.leapTargetX = pt.x;
         m.leapTargetY = pt.y;
         m.timer = 2.0;
@@ -560,11 +566,14 @@ function stepAbominationBossAI(m, p, worldDt) {
     m.timer -= worldDt;
     m.breathTick -= worldDt;
     if (m.breathTick <= 0) {
-      m.breathTick = 0.45;
-      const bx = m.x + Math.cos(m.aimAng) * 140;
-      const by = m.y + Math.sin(m.aimAng) * 140;
-      spawnParticles(bx, by, 14, ['#4ade80', '#a855f7', '#22c55e'], 180, 5, 0.4);
-      if (Math.hypot(p.x - bx, p.y - by) <= 95 + p.r) {
+      m.breathTick = 0.40;
+      const dx = p.x - m.x;
+      const dy = p.y - m.y;
+      const pDist = Math.hypot(dx, dy);
+      let angDiff = Math.atan2(dy, dx) - (m.aimAng || 0);
+      while (angDiff > Math.PI) angDiff -= Math.PI * 2;
+      while (angDiff < -Math.PI) angDiff += Math.PI * 2;
+      if (pDist <= 340 + p.r && Math.abs(angDiff) <= 0.38) {
         applyEnemyDamageToPlayer(Math.round(mEff.atk * 0.9), m.name, m.lv, true, '☣️ [독 브레스 피격!]', 'poison');
       }
     }
@@ -589,16 +598,20 @@ function stepAbominationBossAI(m, p, worldDt) {
       state.screenShake = 15;
       spawnParticles(m.x, m.y, 32, ['#ef4444', '#4ade80', '#ffffff'], 240, 6, 0.55);
       const derived = getDerivedStats();
-      if (Math.hypot(p.x - m.x, p.y - m.y) <= 105 + p.r) {
+      if (Math.hypot(p.x - m.x, p.y - m.y) <= 263 + p.r) {
         applyBossDirectPercentDamage(Math.round(derived.maxHp * 0.50), m.name, 'poison', '💥 [낙하 포효 직격!] 최대 체력 50% 피해 및 5초 기절!');
         if (typeof applyStatusEffect === 'function') applyStatusEffect(p, 'stun', 5.0, true);
       }
       m.leapIdx += 1;
       if (m.leapIdx < m.leapsTotal) {
-        const corners = [
-          { x: _tbBounds().w * 0.22, y: _tbBounds().h * 0.25 }, { x: _tbBounds().w * 0.78, y: _tbBounds().h * 0.25 }, { x: _tbBounds().w * 0.78, y: _tbBounds().h * 0.75 }, { x: _tbBounds().w * 0.22, y: _tbBounds().h * 0.75 }
+        const leapPoints = [
+          { x: _tbBounds().w * 0.50, y: _tbBounds().h * 0.50 },
+          { x: _tbBounds().w * 0.22, y: _tbBounds().h * 0.25 },
+          { x: _tbBounds().w * 0.78, y: _tbBounds().h * 0.25 },
+          { x: _tbBounds().w * 0.78, y: _tbBounds().h * 0.75 },
+          { x: _tbBounds().w * 0.22, y: _tbBounds().h * 0.75 }
         ];
-        const nextPt = m.enraged ? corners[Math.floor(Math.random() * 4)] : corners[m.leapIdx % 4];
+        const nextPt = m.enraged ? leapPoints[Math.floor(Math.random() * 5)] : leapPoints[m.leapIdx % 5];
         m.leapTargetX = nextPt.x;
         m.leapTargetY = nextPt.y;
         m.timer = 2.0;
@@ -706,7 +719,7 @@ function stepAggD0BossAI(m, p, worldDt) {
       hazards.push({
         kind: 'falling_rock', phase: 'warning', zone: state.zoneId,
         x: 90 + Math.random() * (_tbBounds().w - 180), y: 170 + Math.random() * (_tbBounds().h - 260),
-        r: 36, timer: 3.0
+        r: 38, timer: 3.0, maxTimer: 3.0
       });
     }
   }
@@ -743,21 +756,34 @@ function stepAggD0BossAI(m, p, worldDt) {
     return false;
   }
 
-  // 2페이즈 고철 탄막 난사 (7.5초간 엇갈림 웨이브)
+  // 2페이즈 원형 지그재그 탄막 1초 예고
+  if (m.state === 'AGGD0_SCRAP_WARN') {
+    m.timer -= worldDt;
+    if (m.timer <= 0) {
+      m.state = 'AGGD0_SCRAP_BARRAGE';
+      m.timer = 7.5;
+      m.barrageTick = 0;
+      m.barrageWave = 0;
+      soundFX.play('heavy');
+    }
+    return false;
+  }
+
+  // 2페이즈 원형 고철 지그재그 탄막 난사 (7.5초간 360도 엇갈림 웨이브)
   if (m.state === 'AGGD0_SCRAP_BARRAGE') {
     m.timer -= worldDt;
     m.barrageTick = (m.barrageTick ?? 0) - worldDt;
     if (m.barrageTick <= 0) {
-      m.barrageTick = 0.55;
+      m.barrageTick = 0.58;
       m.barrageWave = (m.barrageWave || 0) + 1;
-      const count = 8;
+      const count = 12;
       const offset = (m.barrageWave % 2) * (Math.PI / count);
       for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 0.15) + ((Math.PI * 0.70) * i) / (count - 1) + offset * 0.35;
+        const ang = ((Math.PI * 2 * i) / count) + offset;
         state.projectiles.push({
-          x: m.x, y: m.y + 34,
+          x: m.x, y: m.y + 20,
           vx: Math.cos(ang) * 320, vy: Math.sin(ang) * 320,
-          r: 10, dmg: mEff.atk, color: '#94a3b8', ttl: 2.5,
+          r: 10, dmg: mEff.atk, color: '#94a3b8', ttl: 2.8,
           isEnemy: true, element: 'steel', stunChance: 0.25, stunDuration: 5.0,
           sourceLv: m.lv, sourceIsBoss: true
         });
@@ -778,10 +804,11 @@ function stepAggD0BossAI(m, p, worldDt) {
         const ang = Math.atan2(p.y - leftArm.y, p.x - leftArm.x);
         const derived = getDerivedStats();
         state.projectiles.push({
+          projKind: 'rocket_punch',
           x: leftArm.x, y: leftArm.y,
-          vx: Math.cos(ang) * 560, vy: Math.sin(ang) * 560,
-          r: 18, dmg: Math.round(derived.maxHp * 0.25 + mEff.atk),
-          color: '#f97316', ttl: 2.0, isEnemy: true, element: 'steel',
+          vx: Math.cos(ang) * 620, vy: Math.sin(ang) * 620,
+          r: 44, dmg: Math.round(derived.maxHp * 0.25 + mEff.atk),
+          color: '#f97316', ttl: 2.4, isEnemy: true, element: 'steel',
           directPercentHit: true, stunChance: 1.0, stunDuration: 3.0,
           sourceLv: m.lv, sourceIsBoss: true
         });
@@ -803,10 +830,11 @@ function stepAggD0BossAI(m, p, worldDt) {
         [-0.32, 0, 0.32].forEach(off => {
           const ang = baseAng + off;
           state.projectiles.push({
+            projKind: 'ground_shockwave',
             x: rightArm.x, y: rightArm.y,
-            vx: Math.cos(ang) * 420, vy: Math.sin(ang) * 420,
-            r: 14, dmg: Math.round(derived.maxHp * 0.15 + mEff.atk * 0.50),
-            color: '#fbbf24', ttl: 2.0, isEnemy: true, element: 'steel',
+            vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 440,
+            r: 28, dmg: Math.round(derived.maxHp * 0.15 + mEff.atk * 0.50),
+            color: '#fbbf24', ttl: 2.2, isEnemy: true, element: 'steel',
             directPercentHit: true, sourceLv: m.lv, sourceIsBoss: true
           });
         });
@@ -840,15 +868,15 @@ function stepAggD0BossAI(m, p, worldDt) {
       const baseAng = Math.atan2(p.y - rightArm.y, p.x - rightArm.x);
       const hazards = ensureGroundHazards();
       [
-        { off: 0, width: 30, maxHpRatio: 0.30, atkRatio: 1.0 },
-        { off: -0.28 - Math.random() * 0.16, width: 16, maxHpRatio: 0.15, atkRatio: 0.5 },
-        { off: 0.28 + Math.random() * 0.16, width: 16, maxHpRatio: 0.15, atkRatio: 0.5 }
+        { off: 0, width: 44, maxHpRatio: 0.30, atkRatio: 1.0 },
+        { off: -0.28 - Math.random() * 0.16, width: 22, maxHpRatio: 0.15, atkRatio: 0.5 },
+        { off: 0.28 + Math.random() * 0.16, width: 22, maxHpRatio: 0.15, atkRatio: 0.5 }
       ].forEach(cfg => {
         const ang = baseAng + cfg.off;
         hazards.push({
           kind: 'laser_beam', phase: 'warning', zone: state.zoneId,
           x1: rightArm.x, y1: rightArm.y,
-          x2: rightArm.x + Math.cos(ang) * 950, y2: rightArm.y + Math.sin(ang) * 950,
+          x2: rightArm.x + Math.cos(ang) * 1650, y2: rightArm.y + Math.sin(ang) * 1650,
           width: cfg.width, maxHpRatio: cfg.maxHpRatio, atkRatio: cfg.atkRatio,
           bossAtk: mEff.atk, element: 'steel', timer: 3.0
         });
@@ -873,7 +901,7 @@ function stepAggD0BossAI(m, p, worldDt) {
         hazards.push({
           kind: 'verdant_meteor', phase: 'warning', zone: state.zoneId,
           x: 140 + Math.random() * (_tbBounds().w - 280), y: 230 + Math.random() * (_tbBounds().h - 320),
-          r: 68, timer: 3.0, tickInterval: 0.5, bossAtk: mEff.atk, vgChance: 0.05, vgDuration: 10.0
+          r: 85, timer: 3.0, maxTimer: 3.0, tickInterval: 0.5, bossAtk: mEff.atk, vgChance: 0.05, vgDuration: 10.0
         });
       }
       m.patternCd = 10.0;
@@ -885,11 +913,9 @@ function stepAggD0BossAI(m, p, worldDt) {
     const pick = p2Picks[Math.floor(Math.random() * p2Picks.length)];
 
     if (pick === 'scrap_barrage') {
-      m.state = 'AGGD0_SCRAP_BARRAGE';
-      m.timer = 7.5;
-      m.barrageTick = 0;
-      m.barrageWave = 0;
-      addLog('⚙️ [AGG-D0 고철 파편 탄막!] 7.5초간 강 속성 고철 탄막을 엇갈림 웨이브로 난사합니다!');
+      m.state = 'AGGD0_SCRAP_WARN';
+      m.timer = 1.0;
+      addLog('⚙️ [AGG-D0 원형 고철 탄막 예고!] 1초 후 360도 원형 지그재그 탄막이 발사됩니다!');
     } else if (pick === 'omni_laser') {
       const count = 7 + Math.floor(Math.random() * 4);
       const hazards = ensureGroundHazards();
@@ -899,8 +925,8 @@ function stepAggD0BossAI(m, p, worldDt) {
         hazards.push({
           kind: 'laser_beam', phase: 'warning', zone: state.zoneId,
           x1: m.x, y1: m.y,
-          x2: m.x + Math.cos(ang) * 980, y2: m.y + Math.sin(ang) * 980,
-          width: 18, maxHpRatio: 0.30, atkRatio: 1.50,
+          x2: m.x + Math.cos(ang) * 1650, y2: m.y + Math.sin(ang) * 1650,
+          width: 24, maxHpRatio: 0.30, atkRatio: 1.50,
           bossAtk: mEff.atk, element: isPoisonLaser ? 'poison' : 'steel',
           applyVerdantGlow: isPoisonLaser, timer: 3.0
         });

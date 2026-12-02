@@ -354,8 +354,13 @@ function updateAllUI() {
 }
 
 function renderQuestUI() {
+  if (typeof checkAndResetDailyQuestsKst === 'function') {
+    checkAndResetDailyQuestsKst();
+  }
+
   const activeQuests = QUESTS.filter(q => getQuestState(q.id).status === 'active');
   const completedQuests = QUESTS.filter(q => getQuestState(q.id).status === 'completed');
+  const availableQuests = QUESTS.filter(q => getQuestState(q.id).status === 'unaccepted' && isQuestPrerequisiteMet(q));
   const readyQuests = activeQuests.filter(q => getQuestState(q.id).progress >= q.targetCount);
 
   const headerBadge = document.getElementById('headerQuestBadge');
@@ -364,6 +369,8 @@ function renderQuestUI() {
       headerBadge.textContent = `완료보고(${readyQuests.length})`;
     } else if (activeQuests.length > 0) {
       headerBadge.textContent = `진행중(${activeQuests.length})`;
+    } else if (availableQuests.length > 0) {
+      headerBadge.textContent = `수락가능(${availableQuests.length})`;
     } else {
       headerBadge.textContent = `완료 ${completedQuests.length}/${QUESTS.length}`;
     }
@@ -371,9 +378,11 @@ function renderQuestUI() {
 
   const modalBadge = document.getElementById('modalQuestStatusBadge');
   if (modalBadge) {
-    modalBadge.textContent = `진행 ${activeQuests.length} · 완료 ${completedQuests.length}`;
+    modalBadge.textContent = `수락 가능 ${availableQuests.length} · 진행 ${activeQuests.length} · 완료 ${completedQuests.length}`;
   }
 
+  const availCountEl = document.getElementById('availableQuestCountBadge');
+  if (availCountEl) availCountEl.textContent = availableQuests.length;
   const actCountEl = document.getElementById('activeQuestCountBadge');
   if (actCountEl) actCountEl.textContent = activeQuests.length;
   const compCountEl = document.getElementById('completedQuestCountBadge');
@@ -386,22 +395,37 @@ function renderQuestUI() {
     compSumEl.textContent = `누적 보상 (${completedQuests.length}개): +${sumExp} EXP / +${sumGold}G`;
   }
 
-  // 카테고리 탭(메인 / 서브 / 전체) 하이라이트
-  const catMode = state.questCategoryFilter || 'main';
-  const catMap = { Main: 'main', Sub: 'sub', All: 'all' };
+  // 카테고리별 개수 라벨 갱신 및 하이라이트 (메인 / 미스틱 에리어 / 서브 / 일일 / 전체)
+  const catCounts = {
+    main: QUESTS.filter(q => q.category === 'main').length,
+    mystic: QUESTS.filter(q => q.category === 'mystic').length,
+    sub: QUESTS.filter(q => q.category === 'sub').length,
+    daily: QUESTS.filter(q => q.category === 'daily').length,
+    all: QUESTS.length
+  };
+  const catLabels = {
+    Main: `👑 메인 (${catCounts.main})`,
+    Mystic: `🌀 미스틱 (${catCounts.mystic})`,
+    Sub: `🌿 서브 (${catCounts.sub})`,
+    Daily: `☀️ 일일 (${catCounts.daily})`,
+    All: `📚 전체 (${catCounts.all})`
+  };
+  const catMode = state.questCategoryFilter || 'all';
+  const catMap = { Main: 'main', Mystic: 'mystic', Sub: 'sub', Daily: 'daily', All: 'all' };
   Object.keys(catMap).forEach(k => {
     const btn = document.getElementById('questCat' + k);
     if (btn) {
+      btn.textContent = catLabels[k];
       const isSel = catMode === catMap[k];
       btn.className = isSel
-        ? 'px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] sm:text-xs font-extrabold transition shadow whitespace-nowrap text-center'
-        : 'px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center';
+        ? 'px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] sm:text-xs font-extrabold transition shadow whitespace-nowrap text-center'
+        : 'px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center';
     }
   });
 
-  // 상태 탭(전체 / 진행 중 / 클리어 완료) 하이라이트
+  // 상태 탭(전체 / 수락 가능 / 진행 중 / 클리어 완료) 하이라이트
   const fMode = state.questFilter || 'all';
-  ['All', 'Active', 'Completed'].forEach(tab => {
+  ['All', 'Available', 'Active', 'Completed'].forEach(tab => {
     const tBtn = document.getElementById('questFilter' + tab);
     if (tBtn) {
       const activeTab = fMode === tab.toLowerCase();
@@ -415,25 +439,50 @@ function renderQuestUI() {
   if (listContainer) {
     listContainer.innerHTML = '';
 
-    // 퀘스트 창에는 현재 진행 중인 퀘스트(active)와 이미 완료한 퀘스트(completed)만 표시
+    if (catMode === 'daily') {
+      const banner = document.createElement('div');
+      banner.className = 'p-2.5 rounded-xl bg-amber-950/35 border border-amber-500/40 text-[11px] text-amber-200 font-semibold flex flex-wrap items-center justify-between gap-2';
+      const kstDate = typeof getCurrentKstDateString === 'function' ? getCurrentKstDateString() : '';
+      banner.innerHTML = `<span>☀️ 일일 퀘스트는 테크노리아 12장 완료 후 해금되며, 매일 한국 표준시(KST) 00:00에 자동 초기화됩니다.</span><span class="font-mono text-amber-300">KST ${kstDate}</span>`;
+      listContainer.appendChild(banner);
+    }
+
+    // 퀘스트 창에는 수락 가능(선행 조건 충족) + 진행 중(active) + 완료(completed) 표시
     const filteredQuests = QUESTS.filter(item => {
-      if (catMode === 'main' && item.category !== 'main') return false;
-      if (catMode === 'sub' && item.category !== 'sub') return false;
+      if (catMode !== 'all' && item.category !== catMode) return false;
 
       const qs = getQuestState(item.id);
-      if (qs.status !== 'active' && qs.status !== 'completed') return false;
+      const canAccept = qs.status === 'unaccepted' && isQuestPrerequisiteMet(item);
+      if (qs.status !== 'active' && qs.status !== 'completed' && !canAccept) return false;
+
       if (fMode === 'completed') return qs.status === 'completed';
       if (fMode === 'active') return qs.status === 'active';
+      if (fMode === 'available') return canAccept;
       return true;
     });
+
+    // 정렬: 완료 보고 가능 > 진행 중 > 수락 가능 > 클리어 완료
+    const statusPriority = (item) => {
+      const qs = getQuestState(item.id);
+      if (qs.status === 'active' && qs.progress >= item.targetCount) return 0;
+      if (qs.status === 'active') return 1;
+      if (qs.status === 'unaccepted') return 2;
+      return 3;
+    };
+    filteredQuests.sort((a, b) => statusPriority(a) - statusPriority(b));
 
     if (filteredQuests.length === 0) {
       const emptyMsg = fMode === 'completed'
         ? '아직 이 분류에서 완료한 퀘스트가 없습니다.'
-        : (fMode === 'active'
-            ? '현재 진행 중인 퀘스트가 없습니다. 마을이나 필드의 NPC와 대화(Enter/F)하여 퀘스트를 수락해 보세요!'
-            : '현재 진행 중이거나 완료한 퀘스트가 없습니다. NPC와 대화(Enter/F)하여 퀘스트를 시작해 보세요!');
-      listContainer.innerHTML = `<div class="p-6 rounded-xl bg-slate-950 border border-slate-800 text-center text-xs text-slate-300 leading-relaxed">${emptyMsg}</div>`;
+        : (fMode === 'available'
+            ? '현재 이 분류에서 새로 수락할 수 있는 퀘스트가 없습니다.'
+            : (fMode === 'active'
+                ? '현재 진행 중인 퀘스트가 없습니다. 수락 가능 퀘스트의 NPC와 대화(Enter/F)하여 퀘스트를 시작해 보세요!'
+                : '현재 이 분류에 표시할 수락 가능·진행·완료 퀘스트가 없습니다. 선행 퀘스트를 완료해 보세요!'));
+      const emptyBox = document.createElement('div');
+      emptyBox.className = 'p-6 rounded-xl bg-slate-950 border border-slate-800 text-center text-xs text-slate-300 leading-relaxed';
+      emptyBox.textContent = emptyMsg;
+      listContainer.appendChild(emptyBox);
     }
 
     filteredQuests.forEach(item => {
@@ -453,13 +502,18 @@ function renderQuestUI() {
         statusBadgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-extrabold">🔥 진행 중 (${itemProg}/${item.targetCount})</span>`;
       } else if (canAccept) {
         statusBadgeHtml = `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/50 text-[11px] font-extrabold">❗ 수락 가능 (${item.giver}와 대화 시 시작)</span>`;
-      } else {
-        statusBadgeHtml = `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-bold">🔒 미해금 (${item.conditionDesc})</span>`;
       }
 
-      const catBadgeHtml = item.category === 'main'
-        ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-extrabold">👑 메인</span>`
-        : `<span class="px-2 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30 text-[10px] font-extrabold">🌿 서브</span>`;
+      let catBadgeHtml = '';
+      if (item.category === 'main') {
+        catBadgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-extrabold">👑 메인</span>`;
+      } else if (item.category === 'mystic') {
+        catBadgeHtml = `<span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-400/40 text-[10px] font-extrabold">🌀 미스틱 에리어</span>`;
+      } else if (item.category === 'daily') {
+        catBadgeHtml = `<span class="px-2 py-0.5 rounded bg-yellow-500/15 text-yellow-300 border border-yellow-400/40 text-[10px] font-extrabold">☀️ 일일</span>`;
+      } else {
+        catBadgeHtml = `<span class="px-2 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30 text-[10px] font-extrabold">🌿 서브</span>`;
+      }
 
       const card = document.createElement('div');
       card.className = `p-3.5 rounded-xl border ${
@@ -468,6 +522,10 @@ function renderQuestUI() {
         canAccept ? 'bg-slate-950 border border-sky-500/60' :
         'bg-slate-950/60 border-slate-800 opacity-75'
       } flex flex-col gap-1.5`;
+
+      const replayIds = [];
+      if (isCompleted && item.cutsceneId) replayIds.push({ id: item.cutsceneId, label: '🎬 컷씬 다시보기' });
+      if (isCompleted && item.endCutsceneId) replayIds.push({ id: item.endCutsceneId, label: '🎬 엔딩 컷씬 다시보기' });
 
       card.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -484,11 +542,23 @@ function renderQuestUI() {
             <span class="text-sky-300 font-semibold">🎯 ${item.objectiveLabel}: <strong class="font-mono text-amber-300">${itemProg} / ${item.targetCount}</strong></span>
             <span class="text-slate-400">👤 NPC: ${item.giver}</span>
           </div>
-          <span class="text-[11px] font-semibold ${canAccept ? 'text-sky-300' : (isReadyToTurnIn ? 'text-emerald-300' : 'text-slate-400')}">
-            ${isCompleted ? '✔ 클리어 기록 보관됨' : (isReadyToTurnIn ? '▶ 해당 NPC에게 가서 Enter/F로 대화하세요!' : (isActive ? '▶ 사냥터에서 목표를 달성하세요' : item.conditionDesc))}
-          </span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${replayIds.map(r => `<button type="button" data-replay-cs="${r.id}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold transition shadow">${r.label}</button>`).join('')}
+            <span class="text-[11px] font-semibold ${canAccept ? 'text-sky-300' : (isReadyToTurnIn ? 'text-emerald-300' : 'text-slate-400')}">
+              ${isCompleted ? '✔ 클리어 기록 보관됨' : (isReadyToTurnIn ? '▶ 해당 NPC에게 가서 Enter/F로 대화하세요!' : (isActive ? '▶ 사냥터에서 목표를 달성하세요' : `▶ ${item.giver}와 대화하여 수락`))}
+            </span>
+          </div>
         </div>
       `;
+
+      card.querySelectorAll('[data-replay-cs]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const csId = btn.getAttribute('data-replay-cs');
+          if (typeof playCutscene === 'function') playCutscene(csId);
+        });
+      });
+
       listContainer.appendChild(card);
     });
   }
@@ -568,7 +638,16 @@ function getInventoryItemCategory(item) {
   if (t === 'title' || cat === 'title') return 'title';
   if (t === 'weapon' || t === 'armor' || t === 'accessory') return 'equip';
   if (t === 'consumable') return 'consumable';
-  if (cat === 'important' || ['broken_goblin_weapon', 'important_photo', 'office_key', 'zephyr_ring'].includes(item.id)) {
+  const importantIds = [
+    'broken_goblin_weapon', 'important_photo', 'office_key', 'zephyr_ring',
+    'unknown_tablet',
+    'ruins_tablet_1', 'ruins_tablet_2', 'ruins_tablet_3',
+    'verdant_tablet_1', 'verdant_tablet_2', 'verdant_tablet_3',
+    'golem_tablet_1', 'golem_tablet_2', 'golem_tablet_3',
+    'daily_mech_chip', 'daily_verdant_sample', 'daily_golem_core', 'daily_ancient_log',
+    'sub_coral_pearl', 'sub_viking_mug', 'sub_sea_chart'
+  ];
+  if (cat === 'important' || item.type === 'quest' || importantIds.includes(item.id)) {
     return 'important';
   }
   return 'general';
@@ -664,8 +743,8 @@ function renderInventorySection() {
     if (tBtn) {
       tBtn.textContent = label;
       tBtn.className = (curTab === key)
-        ? 'px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[10px] sm:text-xs font-extrabold transition shadow whitespace-nowrap text-center'
-        : 'px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold transition whitespace-nowrap text-center';
+        ? 'w-full h-8 sm:h-9 px-1 rounded-lg bg-amber-500 text-slate-950 border border-amber-300 text-[10px] sm:text-xs font-extrabold transition shadow whitespace-nowrap flex items-center justify-center'
+        : 'w-full h-8 sm:h-9 px-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-transparent text-[10px] sm:text-xs font-extrabold transition whitespace-nowrap flex items-center justify-center';
     }
   });
 
@@ -730,7 +809,7 @@ function renderInventorySection() {
 
     btn.innerHTML = `
       <div class="w-full flex items-center justify-between gap-2">
-        <div class="text-xs font-extrabold text-white truncate">${item.name} <span class="text-amber-400 font-mono">x${item.count}</span></div>
+        <div class="text-xs font-extrabold text-white break-keep leading-snug">${item.name} <span class="text-amber-400 font-mono">x${item.count}</span></div>
         <span class="px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${badgeTone}">
           ${actionLabel}
         </span>
@@ -944,9 +1023,9 @@ function renderCharSlotsBar() {
     row.innerHTML = `
       <div class="flex items-center gap-2 min-w-0">
         <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-extrabold text-[10px]">Lv.${slot.level || 1}</span>
-        <span class="text-xs font-extrabold text-white truncate">${escHtml(slot.charName || '에이든')}</span>
+        <span class="text-xs font-extrabold text-white break-keep leading-snug">${escHtml(slot.charName || '에이든')}</span>
         <span class="px-1.5 py-0.2 rounded text-[10px] font-bold ${isFem ? 'bg-pink-500/20 text-pink-300' : 'bg-sky-500/20 text-sky-300'}">${genBadge}</span>
-        <span class="text-[11px] font-semibold text-slate-300 truncate">${clsIcon} ${clsObj.name}</span>
+        <span class="text-[11px] font-semibold text-slate-300 break-keep leading-snug">${clsIcon} ${clsObj.name}</span>
       </div>
       <span class="px-2 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${
         isCurrent ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-400'
@@ -1058,7 +1137,38 @@ function confirmCreateNewCharacter() {
   updateAllUI();
 }
 
+function openDeleteCharConfirmModal() {
+  const modal = document.getElementById('deleteCharConfirmModal');
+  if (!modal) {
+    deleteCurrentCharacterSlot();
+    return;
+  }
+  const curName = state.player.name || '에이든';
+  const curLv = state.player.level || 1;
+  const clsName = (CLASSES && CLASSES[state.selectedClass]?.name) ? CLASSES[state.selectedClass].name : '모험가';
+  const isLast = !Array.isArray(state.charSlots) || state.charSlots.length <= 1;
+  const textEl = document.getElementById('deleteCharConfirmText');
+  if (textEl) {
+    textEl.innerHTML = `<div class="font-extrabold text-white mb-1.5">Lv.${curLv} ${clsName} <span class="text-rose-300">"${curName}"</span></div>`
+      + `<p class="text-slate-300">정말로 이 캐릭터를 삭제하시겠습니까?</p>`
+      + (isLast ? `<p class="text-amber-300 text-[11px] mt-2">※ 마지막 남은 캐릭터입니다. 삭제 시 새 캐릭터 생성 화면으로 이동합니다.</p>` : '');
+  }
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  state.isModalOpen = true;
+}
+
+function closeDeleteCharConfirmModal() {
+  const modal = document.getElementById('deleteCharConfirmModal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  state.isModalOpen = false;
+}
+
 function deleteCurrentCharacterSlot() {
+  closeDeleteCharConfirmModal();
   const curName = state.player.name || '에이든';
   if (Array.isArray(state.charSlots) && state.charSlots.length > 1) {
     state.charSlots.splice(state.activeSlotIdx, 1);
@@ -1175,6 +1285,7 @@ function closeModals() {
   const createModal = document.getElementById('createCharModal');
   const sailingModal = document.getElementById('sailingModal');
   const craftModal = document.getElementById('craftModal');
+  const deleteCharModal = document.getElementById('deleteCharConfirmModal');
   invModal.classList.add('hidden');
   invModal.classList.remove('flex');
   skillModal.classList.add('hidden');
@@ -1190,6 +1301,10 @@ function closeModals() {
   if (createModal) {
     createModal.classList.add('hidden');
     createModal.classList.remove('flex');
+  }
+  if (deleteCharModal) {
+    deleteCharModal.classList.add('hidden');
+    deleteCharModal.classList.remove('flex');
   }
   if (sailingModal) {
     sailingModal.classList.add('hidden');

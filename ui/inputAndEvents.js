@@ -38,8 +38,11 @@ if (btnDialogSailEl) {
     e.stopPropagation();
     const meta = state.dialogMeta || {};
     const sailNpcId = meta.npcId || null;
+    const actionCb = typeof meta.onActionButton === 'function' ? meta.onActionButton : null;
     closeNpcDialog(true);
-    if (meta.canCraft && typeof openCraftModal === 'function') {
+    if (actionCb) {
+      actionCb();
+    } else if (meta.canCraft && typeof openCraftModal === 'function') {
       openCraftModal();
     } else if (typeof openSailingModal === 'function') {
       openSailingModal(sailNpcId);
@@ -139,7 +142,12 @@ if (inputImportEl) {
 
     document.getElementById('btnOpenCreateCharModal').addEventListener('click', () => openCreateCharModal());
 document.getElementById('btnCloseCreateCharModal').addEventListener('click', () => closeModals());
-document.getElementById('btnDeleteCharSlot').addEventListener('click', () => deleteCurrentCharacterSlot());
+document.getElementById('btnDeleteCharSlot').addEventListener('click', () => openDeleteCharConfirmModal());
+document.getElementById('btnCancelDeleteChar')?.addEventListener('click', () => closeDeleteCharConfirmModal());
+document.getElementById('btnConfirmDeleteChar')?.addEventListener('click', () => deleteCurrentCharacterSlot());
+document.getElementById('deleteCharConfirmModal')?.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'deleteCharConfirmModal') closeDeleteCharConfirmModal();
+});
 document.getElementById('btnSelectGenderMale').addEventListener('click', () => {
   state.createForm.gender = 'male';
   renderCreateCharPreview();
@@ -222,9 +230,12 @@ canvas.addEventListener('pointerdown', (e) => {
 
 const _btnCanvasOpenQuest = document.getElementById('btnCanvasOpenQuest'); if (_btnCanvasOpenQuest) _btnCanvasOpenQuest.addEventListener('click', () => toggleQuestModal());
 document.getElementById('questCatMain').addEventListener('click', () => { state.questCategoryFilter = 'main'; renderQuestUI(); });
+const _qCatMystic = document.getElementById('questCatMystic'); if (_qCatMystic) _qCatMystic.addEventListener('click', () => { state.questCategoryFilter = 'mystic'; renderQuestUI(); });
 document.getElementById('questCatSub').addEventListener('click', () => { state.questCategoryFilter = 'sub'; renderQuestUI(); });
+const _qCatDaily = document.getElementById('questCatDaily'); if (_qCatDaily) _qCatDaily.addEventListener('click', () => { state.questCategoryFilter = 'daily'; renderQuestUI(); });
 document.getElementById('questCatAll').addEventListener('click', () => { state.questCategoryFilter = 'all'; renderQuestUI(); });
 document.getElementById('questFilterAll').addEventListener('click', () => { state.questFilter = 'all'; renderQuestUI(); });
+const _qFiltAvail = document.getElementById('questFilterAvailable'); if (_qFiltAvail) _qFiltAvail.addEventListener('click', () => { state.questFilter = 'available'; renderQuestUI(); });
 document.getElementById('questFilterActive').addEventListener('click', () => { state.questFilter = 'active'; renderQuestUI(); });
 document.getElementById('questFilterCompleted').addEventListener('click', () => { state.questFilter = 'completed'; renderQuestUI(); });
 document.getElementById('compatBtnQAll').addEventListener('click', () => { state.questFilter = 'all'; renderQuestUI(); });
@@ -482,6 +493,11 @@ window.addEventListener('keydown', (e) => {
 
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter'].includes(k)) {
     e.preventDefault();
+  }
+
+  if ((typeof isCutsceneActive === 'function' && isCutsceneActive()) ||
+      (typeof isMinigameActive === 'function' && isMinigameActive())) {
+    return;
   }
 
   if (k === 'escape') {

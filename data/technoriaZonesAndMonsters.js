@@ -446,7 +446,7 @@ function getTechnoriaZonesMap() {
       chests: [],
       portals: [
         { x: 75, y: 400, r: 38, target: 'technoria_verdant_hub', sx: 760, sy: 450, label: '⬅️ 녹색으로 가득 찬 지하 중앙' },
-        { x: 1925, y: 400, r: 38, target: 'technoria_down_stairs', sx: 145, sy: 300, label: '➡️ 밑으로 내려가는 계단 통로', lockWhileBossAlive: true }
+        { x: 1925, y: 400, r: 38, target: 'technoria_down_stairs', sx: 145, sy: 300, label: '➡️ 밑으로 내려가는 계단 통로', lockWhileBossAlive: true, bypassBossLockAfterQuestId: 'technoria_9' }
       ]
     },
 

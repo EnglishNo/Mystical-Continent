@@ -51,6 +51,8 @@ function openNpcDialogPages(speakerTitle, linesInput, options = {}) {
   state.dialogMeta = {
     canSail: Boolean(options.canSail),
     canCraft: Boolean(options.canCraft),
+    actionButtonLabel: options.actionButtonLabel || '',
+    onActionButton: typeof options.onActionButton === 'function' ? options.onActionButton : null,
     npcId: options.npcId || null,
     npcName: options.npcName || ''
   };
@@ -79,15 +81,15 @@ function renderCurrentNpcDialogPage() {
   if (pageBadgeEl) pageBadgeEl.textContent = `대사 ${idx + 1} / ${total}`;
   if (textEl) textEl.textContent = pages[idx];
 
-  // 마지막 대사 페이지에서 세이렌(섬 항해 가능) 또는 대장장이(장비 제작 가능) 버튼 표시
+  // 마지막 대사 페이지에서 미니게임 시작 / 섬 항해 / 장비 제작 버튼 표시
   if (sailActionsEl) {
-    if (isLastPage && (meta.canSail || meta.canCraft)) {
+    if (isLastPage && (meta.actionButtonLabel || meta.canSail || meta.canCraft)) {
       sailActionsEl.classList.remove('hidden');
       sailActionsEl.classList.add('flex');
       if (openSailBtn) {
-        openSailBtn.innerHTML = meta.canSail
-          ? '⛵ 섬 항해 (Enter / F)'
-          : '🔨 장비 제작·교환소 열기 (Enter / F)';
+        openSailBtn.innerHTML = meta.actionButtonLabel
+          ? meta.actionButtonLabel
+          : (meta.canSail ? '⛵ 섬 항해 (Enter / F)' : '🔨 장비 제작 (Enter / F)');
       }
     } else {
       sailActionsEl.classList.add('hidden');
@@ -98,6 +100,8 @@ function renderCurrentNpcDialogPage() {
   if (footerHintEl) {
     if (!isLastPage) {
       footerHintEl.textContent = `▶ [다음 대사 (${idx + 1}/${total})] Enter · F · Space · 대화창 클릭 시 다음 문장으로 넘어갑니다.`;
+    } else if (meta.actionButtonLabel) {
+      footerHintEl.textContent = `🎮 [선택지 (${total}/${total})] 버튼을 클릭하거나 Enter · F를 누르면 시작합니다. (ESC: 닫기)`;
     } else if (meta.canSail) {
       footerHintEl.textContent = `⛵ [마지막 대사 (${total}/${total})] Enter · F 또는 [섬 항해] 클릭 시 목적지 선택 창이 열립니다. (ESC: 대화 종료)`;
     } else if (meta.canCraft) {
@@ -121,6 +125,12 @@ function advanceOrCloseNpcDialog(triggeredByKeyOrBox = true) {
 
   // 마지막 페이지에서 Enter / F를 누른 경우: 세이렌이면 섬 항해 창 오픈, 대장장이면 제작 창 오픈
   const meta = state.dialogMeta || {};
+  if (triggeredByKeyOrBox && typeof meta.onActionButton === 'function') {
+    const actionCb = meta.onActionButton;
+    closeNpcDialog(true);
+    actionCb();
+    return;
+  }
   if (triggeredByKeyOrBox && meta.canSail && typeof openSailingModal === 'function') {
     const sailNpcId = meta.npcId || null;
     closeNpcDialog(true);
@@ -152,6 +162,11 @@ function closeNpcDialog(silent = false) {
   if (!silent) {
     addLog('▶️ [NPC 대화 종료] 월드 일시정지가 해제되어 전투와 이동이 재개됩니다.');
   }
+  if (typeof window !== 'undefined' && typeof window._postDialogCallback === 'function') {
+    const cb = window._postDialogCallback;
+    window._postDialogCallback = null;
+    cb();
+  }
 }
 
 // 해당 NPC가 현재 섬 항해 기능을 제공할 수 있는 항해사인지 판정 (메인 7장 클리어 이후 활성화)
@@ -181,7 +196,25 @@ const ZONE_ENTRY_CONDITIONS = {
   pirate_ship_2:       { questId: 'main_16', mode: 'completed',           reqText: '메인 16장 클리어' },
   pirate_queen_office: { questId: 'main_17', mode: 'completed',           reqText: '메인 17장 클리어' },
   vs_pirate_queen:     { questId: 'main_18', mode: 'active_or_completed', reqText: '메인 18장 수락' },
-  minatomachi:         { questId: 'main_20', mode: 'active_or_completed', reqText: '메인 20장 수락' }
+  minatomachi:               { questId: 'main_20',       mode: 'active_or_completed', reqText: '메인 20장 수락' },
+  technoria_base_camp:       { questId: 'technoria_1',   mode: 'active_or_completed', reqText: '테크노리아 01장 수락' },
+  technoria_ruins_road:      { questId: 'technoria_2',   mode: 'active_or_completed', reqText: '테크노리아 02장 수락' },
+  technoria_ruins_entrance:  { questId: 'technoria_3',   mode: 'active_or_completed', reqText: '테크노리아 03장 수락' },
+  technoria_ruins_center:    { questId: 'technoria_5',   mode: 'active_or_completed', reqText: '테크노리아 05장 수락' },
+  technoria_ruins_room_1:    { questId: 'technoria_6',   mode: 'active_or_completed', reqText: '테크노리아 06장 수락' },
+  technoria_ruins_room_2:    { questId: 'technoria_6',   mode: 'active_or_completed', reqText: '테크노리아 06장 수락' },
+  technoria_ruins_room_3:    { questId: 'technoria_6',   mode: 'active_or_completed', reqText: '테크노리아 06장 수락' },
+  technoria_verdant_hub:     { questId: 'technoria_7',   mode: 'active_or_completed', reqText: '테크노리아 07장 수락' },
+  technoria_ore_vault_1:     { questId: 'technoria_8',   mode: 'active_or_completed', reqText: '테크노리아 08장 수락' },
+  technoria_ore_vault_2:     { questId: 'technoria_8',   mode: 'active_or_completed', reqText: '테크노리아 08장 수락' },
+  technoria_ore_vault_3:     { questId: 'technoria_8',   mode: 'active_or_completed', reqText: '테크노리아 08장 수락' },
+  technoria_device_corridor: { questId: 'technoria_9',   mode: 'active_or_completed', reqText: '테크노리아 09장 수락' },
+  technoria_down_stairs:     { questId: 'technoria_9',   mode: 'completed',           reqText: '테크노리아 09장 클리어' },
+  technoria_golem_hub:       { questId: 'technoria_9',   mode: 'completed',           reqText: '테크노리아 09장 클리어' },
+  technoria_golem_room_1:    { questId: 'technoria_10',  mode: 'active_or_completed', reqText: '테크노리아 10장 수락' },
+  technoria_golem_room_2:    { questId: 'technoria_10',  mode: 'active_or_completed', reqText: '테크노리아 10장 수락' },
+  technoria_golem_room_3:    { questId: 'technoria_10',  mode: 'active_or_completed', reqText: '테크노리아 10장 수락' },
+  technoria_control_room:    { questId: 'technoria_11',  mode: 'active_or_completed', reqText: '테크노리아 11장 수락' }
 };
 
 function isQuestConditionSatisfied(questId, mode = 'completed') {
@@ -194,6 +227,16 @@ function isQuestConditionSatisfied(questId, mode = 'completed') {
 }
 
 function isZoneEntryAllowed(targetZoneId) {
+  if (targetZoneId === 'technoria_ruins_entrance') {
+    const q3 = getQuestState('technoria_3');
+    if (q3.status === 'completed') return true;
+    return q3.status === 'active' && (state.storyFlags && (state.storyFlags.t3Step || 0) >= 2);
+  }
+  if (targetZoneId === 'technoria_ruins_center') {
+    const q5 = getQuestState('technoria_5');
+    if (q5.status === 'completed') return true;
+    return q5.status === 'active' && (state.storyFlags && (state.storyFlags.t5Step || 0) >= 1);
+  }
   const rule = ZONE_ENTRY_CONDITIONS[targetZoneId];
   if (!rule) return true;
   if (isQuestConditionSatisfied(rule.questId, rule.mode)) return true;
@@ -206,8 +249,11 @@ function isZoneEntryAllowed(targetZoneId) {
 function isPortalUnlocked(portal) {
   if (!portal) return false;
   if (portal.lockWhileBossAlive) {
-    const aliveBoss = state.monsters.some(m => m.zone === state.zoneId && m.isBoss && m.alive);
-    if (aliveBoss) return false;
+    const bypassed = portal.bypassBossLockAfterQuestId && getQuestState(portal.bypassBossLockAfterQuestId).status === 'completed';
+    if (!bypassed) {
+      const aliveBoss = state.monsters.some(m => m.zone === state.zoneId && m.isBoss && m.alive);
+      if (aliveBoss) return false;
+    }
   }
   if (portal.unlockQuestId) {
     const mode = portal.unlockMode || 'active_or_completed';
@@ -280,7 +326,7 @@ function triggerSensorAction(actionKey, sourceLabel) {
     p.invulnTimer = invulnSec;
 
     const nearTelegraph = state.monsters.some(m =>
-      m.zone === state.zoneId && m.alive &&
+      m.zone === state.zoneId && m.alive && !(m.spawnFadeTimer > 0) &&
       ['TELEGRAPH', 'ERIK_CHARGE_AXE', 'ERIK_CHARGE_DASH', 'SERAPH_CHARGE_DASH'].includes(m.state) &&
       Math.hypot(m.x - p.x, m.y - p.y) <= 220
     );
@@ -516,7 +562,7 @@ function applyV21OnHitEquipmentEffects(targetMonster, dealtDmg, derived) {
     spawnParticles(p.x, p.y, 32, ['#4ade80', '#a855f7', '#22c55e', '#ffffff'], 240, 5, 0.55);
     addLog('☣️ [어보미네이션 크리스탈 펜던트 발동!] 플레이어 중심으로 독 속성 지진이 발생했습니다! (쿨타임 10초)');
     state.monsters.forEach(mon => {
-      if (mon.zone === state.zoneId && mon.alive && !mon.stealthed && !mon.invincible) {
+      if (mon.zone === state.zoneId && mon.alive && !(mon.spawnFadeTimer > 0) && !mon.stealthed && !mon.invincible) {
         if (Math.hypot(mon.x - p.x, mon.y - p.y) <= quakeRadius + mon.r) {
           const qRes = (typeof calculateElementalDamage === 'function')
             ? calculateElementalDamage(quakeBase, 'poison', mon.element || 'none', derived.elementBonusDmg)
@@ -568,7 +614,7 @@ function performMeleeHit(originX, originY, fx, fy, radius, mult, label, isHeavyC
 
   let hitAny = false;
   state.monsters.forEach(m => {
-    if (m.zone === state.zoneId && m.alive) {
+    if (m.zone === state.zoneId && m.alive && !(m.spawnFadeTimer > 0)) {
       if (m.stealthed) return;
       const dist = Math.hypot(m.x - cx, m.y - cy);
       if (dist <= radius + m.r) {
@@ -766,12 +812,18 @@ function getQuestState(qId) {
 }
 
 function getActiveQuest() {
+  const activeMystic = QUESTS.find(q => q.category === 'mystic' && getQuestState(q.id).status === 'active');
+  if (activeMystic) return activeMystic;
   const activeMain = QUESTS.find(q => q.category === 'main' && getQuestState(q.id).status === 'active');
   if (activeMain) return activeMain;
   const activeSub = QUESTS.find(q => q.category === 'sub' && getQuestState(q.id).status === 'active');
   if (activeSub) return activeSub;
+  const activeDaily = QUESTS.find(q => q.category === 'daily' && getQuestState(q.id).status === 'active');
+  if (activeDaily) return activeDaily;
   const availMain = QUESTS.find(q => q.category === 'main' && getQuestState(q.id).status === 'unaccepted' && isQuestPrerequisiteMet(q));
   if (availMain) return availMain;
+  const availMystic = QUESTS.find(q => q.category === 'mystic' && getQuestState(q.id).status === 'unaccepted' && isQuestPrerequisiteMet(q));
+  if (availMystic) return availMystic;
   return QUESTS[0];
 }
 
@@ -922,8 +974,26 @@ function acceptQuestFromNpc(q, npcName, npcObj = null) {
     addLog('💍 [퀘스트 아이템 수령] 마리나에게서 [제피르의 반지]를 건네받았습니다!');
   }
 
-  if (['main_7', 'main_10', 'main_11', 'main_12', 'main_15', 'main_19', 'main_20'].includes(q.id)) {
+  if (['main_7', 'main_10', 'main_11', 'main_12', 'main_15', 'main_19', 'main_20', 'technoria_7'].includes(q.id)) {
     qs.progress = 1;
+  }
+  if (q.id === 'technoria_1') {
+    if (!state.unlockedSailing.includes('technoria_base_camp')) {
+      state.unlockedSailing.push('technoria_base_camp');
+    }
+    state.storyFlags.technoriaUnlocked = true;
+    state.storyFlags.t1Step = 0;
+    addLog('⛵ [테크노리아 항해 해금!] 이제 세이렌의 섬 항해 기능으로 [⚙️ 테크노리아 베이스 캠프]에 이동할 수 있습니다!');
+  } else if (q.id === 'technoria_2') {
+    state.storyFlags.t2Step = 0;
+  } else if (q.id === 'technoria_3') {
+    state.storyFlags.t3Step = 0;
+  } else if (q.id === 'technoria_4') {
+    state.storyFlags.t4Step = 0;
+  } else if (q.id === 'technoria_5') {
+    state.storyFlags.t5Step = 0;
+  } else if (q.id === 'technoria_12') {
+    state.storyFlags.t12Step = 0;
   }
 
   if (q.id === 'main_12' && !state.unlockedSailing.includes('beer_cave_1')) {
@@ -961,11 +1031,24 @@ function acceptQuestFromNpc(q, npcName, npcObj = null) {
   const dialogLines = Array.isArray(q.startDialogLines) && q.startDialogLines.length > 0
     ? q.startDialogLines
     : q.startDialog;
-  openNpcDialogPages(`❗ ${npcName} — 새로운 퀘스트 수락`, dialogLines, {
+  const acceptDlgOpts = {
     canSail: canNpcOfferSailing(npcObj),
     npcId: npcObj ? npcObj.id : q.giverId,
     npcName
-  });
+  };
+  if (q.id === 'technoria_4' && typeof startTechnoriaSnakeMinigame === 'function') {
+    acceptDlgOpts.actionButtonLabel = '🐍 뱀 게임 시작 (Enter / F)';
+    acceptDlgOpts.onActionButton = () => startTechnoriaSnakeMinigame();
+  }
+  openNpcDialogPages(`❗ ${npcName} — 새로운 퀘스트 수락`, dialogLines, acceptDlgOpts);
+  if (q.id === 'technoria_7' && typeof playCutscene === 'function') {
+    window._postDialogCallback = () => {
+      playCutscene('cutscene_t7_descent', () => {
+        addLog('☢️ [녹색으로 가득 찬 지하 중앙 도착!] 인디아나 대장에게 말을 걸어 상태를 확인하세요!');
+        switchZone('technoria_verdant_hub', 450, 535, true);
+      });
+    };
+  }
 
   addLog(`📜 [퀘스트 수락] ${npcName}에게서 "${q.title}" 퀘스트를 받았습니다! (목표: ${q.objectiveLabel})`);
   savePlayerProgress(`${q.title} 수락`);
@@ -994,6 +1077,23 @@ function completeQuestById(qId, npcName = '', npcObj = null) {
   if (q.id === 'main_9') consumeQuestItem('important_photo', 1);
   if (q.id === 'main_17') consumeQuestItem('office_key', 1);
   if (q.id === 'main_19') consumeQuestItem('zephyr_ring', 1);
+  if (q.id === 'technoria_3') consumeQuestItem('unknown_tablet', 1);
+  if (q.id === 'technoria_6') { consumeQuestItem('ruins_tablet_1', 1); consumeQuestItem('ruins_tablet_2', 1); consumeQuestItem('ruins_tablet_3', 1); }
+  if (q.id === 'technoria_8') { consumeQuestItem('verdant_tablet_1', 1); consumeQuestItem('verdant_tablet_2', 1); consumeQuestItem('verdant_tablet_3', 1); }
+  if (q.id === 'technoria_10') { consumeQuestItem('golem_tablet_1', 1); consumeQuestItem('golem_tablet_2', 1); consumeQuestItem('golem_tablet_3', 1); }
+  if (q.id === 'daily_3') consumeQuestItem('daily_mech_chip', 3);
+  if (q.id === 'daily_6') consumeQuestItem('daily_verdant_sample', 3);
+  if (q.id === 'daily_8') consumeQuestItem('daily_golem_core', 3);
+  if (q.id === 'daily_9') consumeQuestItem('daily_ancient_log', 3);
+
+  // 일일 퀘스트 등 추가 보상 아이템 지급
+  if (Array.isArray(q.rewardItems)) {
+    q.rewardItems.forEach(ri => {
+      addItemToInventory(ri.id, ri.count || 1);
+      const itName = ITEMS[ri.id]?.name || ri.id;
+      addLog(`🎁 [추가 보상 획득] ${itName} ×${ri.count || 1}`);
+    });
+  }
 
   qs.status = 'completed';
   qs.progress = q.targetCount;
@@ -1006,6 +1106,18 @@ function completeQuestById(qId, npcName = '', npcObj = null) {
     addLog('⛵ [세이렌의 섬 항해 해금!] 이제 세이렌의 대사창에서 [⛵ 섬 항해] 버튼(또는 Enter/F)을 눌러 "🌺 플라워 아일랜드"로 이동할 수 있습니다!');
   } else if (q.id === 'main_8') {
     addLog('🔓 [안전지대 해금] 플라워 아일랜드 화단길 02 동쪽 포털을 통해 "🏡 플라워 아일랜드 : 별장 안"에 입장할 수 있습니다!');
+  } else if (q.id === 'technoria_10') {
+    if (typeof playCutscene === 'function') {
+      window._postDialogCallback = () => playCutscene('cutscene_t10_megaquake');
+    }
+  } else if (q.id === 'technoria_12') {
+    if (typeof grantTitleToPlayer === 'function') {
+      grantTitleToPlayer('title_technoria_archaeologist');
+    } else if (!state.player.inventory.some(i => i.id === 'title_technoria_archaeologist')) {
+      addItemToInventory('title_technoria_archaeologist', 1);
+    }
+    state.storyFlags.technoriaCompleted = true;
+    addLog('🏅 [칭호 획득!] 「테크노리아 수습 고고학자」 칭호와 [☀️ 테크노리아 일일 조사 퀘스트 12종]이 해금되었습니다!');
   } else if (q.id === 'main_14') {
     state.storyFlags.erikDefeated = true;
     addLog('🔓 [황제의 방 해금] 비어 케이브 통로 03 동쪽 포털을 통해 "👑 바이킹의 황제 라그나르의 방"에 입장할 수 있습니다!');
@@ -1074,7 +1186,7 @@ function completeCurrentQuest() {
 function onMonsterDefeated(m) {
   m.alive = false;
   if (typeof clearStatusEffects === 'function') clearStatusEffects(m);
-  m.timer = (m.isBoss || m.noReward) ? 9999 : 3.2;
+  m.timer = (m.isBoss || m.noReward) ? 9999 : 8.5;
 
   // 헤모드론 퀸 분신 처치 시 보스 최대 체력의 5%(광폭화 10%) 회복
   if (m.isCloneOf) {
@@ -1196,9 +1308,76 @@ function onMonsterDefeated(m) {
       }
     }
     else if (q.targetType === 'seraphiria_kill' && m.kind === 'boss_seraphiria') matched = true;
+    else if (q.targetType === 'pirate_ship_kill' && (state.zoneId === 'pirate_ship_1' || state.zoneId === 'pirate_ship_2')) matched = true;
+    else if (q.targetType === 'mech_slime_kill' && m.kind === 'mech_slime') matched = true;
+    else if (q.targetType === 'mech_mosquito_kill' && m.kind === 'mech_mosquito') matched = true;
+    else if (q.targetType === 'ruins_center_kill' && state.zoneId === 'technoria_ruins_center') matched = true;
+    else if (q.targetType === 'verdant_zombie_kill' && (m.kind === 'verdant_zombie' || m.kind === 'verdant_zombie_mutated' || m.kind === 'verdant_zombie_eroded')) matched = true;
+    else if (q.targetType === 'verdant_elite_kill' && (m.kind === 'verdant_zombie_mutated' || m.kind === 'verdant_zombie_eroded')) matched = true;
+    else if (q.targetType === 'golem_kill' && (m.kind === 'agg_d1' || m.kind === 'agg_d2' || m.kind === 'agg_d3')) matched = true;
+    else if (q.targetType === 'abomination_kill' && m.kind === 'boss_abomination') matched = true;
+    else if (q.targetType === 'aggd0_kill' && m.kind === 'boss_agg_d0') matched = true;
+    else if (q.targetType === 'collect_unknown_tablet' && m.kind === 'mech_slime') {
+      if (!state.player.inventory.some(i => i.id === 'unknown_tablet' && i.count > 0) && Math.random() < 0.10) {
+        addItemToInventory('unknown_tablet', 1);
+        qs.progress = 1;
+        matched = true;
+        addLog('🪨 [중요 아이템 획득!] 기계 슬라임에게서 [정체불명의 석판]을 발견했습니다!');
+      }
+    }
+    else if (q.targetType === 'collect_verdant_tablets') {
+      if (state.zoneId === 'technoria_ore_vault_1' && !state.player.inventory.some(i => i.id === 'verdant_tablet_1' && i.count > 0) && Math.random() < 0.10) {
+        addItemToInventory('verdant_tablet_1', 1);
+        addLog('💚 [석판 획득!] 녹광석 보관실 01에서 [녹광석 석판 1]을 획득했습니다!');
+      }
+      if (state.zoneId === 'technoria_ore_vault_3' && !state.player.inventory.some(i => i.id === 'verdant_tablet_3' && i.count > 0) && Math.random() < 0.05) {
+        addItemToInventory('verdant_tablet_3', 1);
+        addLog('💚 [석판 획득!] 녹광석 보관실 03에서 [녹광석 석판 3]을 획득했습니다!');
+      }
+      const vCnt = ['verdant_tablet_1', 'verdant_tablet_2', 'verdant_tablet_3'].filter(id => state.player.inventory.some(i => i.id === id && i.count > 0)).length;
+      if (vCnt !== qs.progress) { qs.progress = vCnt; matched = true; }
+    }
+    else if (q.targetType === 'collect_golem_tablets') {
+      if (state.zoneId === 'technoria_golem_room_2' && state.storyFlags && state.storyFlags.aggFAccepted && !state.player.inventory.some(i => i.id === 'golem_tablet_2' && i.count > 0)) {
+        state.storyFlags.aggFKills = Math.min(30, (state.storyFlags.aggFKills || 0) + 1);
+        if (state.storyFlags.aggFKills === 30) {
+          addLog('⚙️ [AGG-F 의뢰 달성!] 골렘 제조실 02 몬스터 30마리 처치 완료! AGG-F에게 돌아가 석판을 받으세요!');
+        }
+      }
+      if (state.zoneId === 'technoria_golem_room_3' && !state.player.inventory.some(i => i.id === 'golem_tablet_3' && i.count > 0) && Math.random() < 0.05) {
+        addItemToInventory('golem_tablet_3', 1);
+        addLog('⚙️ [석판 획득!] 골렘 제조실 03에서 [골렘 제조실 석판 3]을 획득했습니다!');
+      }
+      const gCnt = ['golem_tablet_1', 'golem_tablet_2', 'golem_tablet_3'].filter(id => state.player.inventory.some(i => i.id === id && i.count > 0)).length;
+      if (gCnt !== qs.progress) { qs.progress = gCnt; matched = true; }
+    }
+    else if (q.targetType === 'collect_daily_mech_chip' && (m.kind === 'mech_slime' || m.kind === 'mech_mosquito') && Math.random() < 0.30) {
+      addItemToInventory('daily_mech_chip', 1);
+      const it = state.player.inventory.find(i => i.id === 'daily_mech_chip');
+      qs.progress = Math.min(q.targetCount, it ? it.count : 0);
+      matched = true;
+    }
+    else if (q.targetType === 'collect_daily_verdant_sample' && (m.kind === 'verdant_zombie' || m.kind === 'verdant_zombie_mutated' || m.kind === 'verdant_zombie_eroded') && Math.random() < 0.30) {
+      addItemToInventory('daily_verdant_sample', 1);
+      const it = state.player.inventory.find(i => i.id === 'daily_verdant_sample');
+      qs.progress = Math.min(q.targetCount, it ? it.count : 0);
+      matched = true;
+    }
+    else if (q.targetType === 'collect_daily_golem_core' && (m.kind === 'agg_d1' || m.kind === 'agg_d2' || m.kind === 'agg_d3') && Math.random() < 0.30) {
+      addItemToInventory('daily_golem_core', 1);
+      const it = state.player.inventory.find(i => i.id === 'daily_golem_core');
+      qs.progress = Math.min(q.targetCount, it ? it.count : 0);
+      matched = true;
+    }
+    else if (q.targetType === 'collect_daily_ancient_log' && state.zoneId && state.zoneId.startsWith('technoria_') && Math.random() < 0.20) {
+      addItemToInventory('daily_ancient_log', 1);
+      const it = state.player.inventory.find(i => i.id === 'daily_ancient_log');
+      qs.progress = Math.min(q.targetCount, it ? it.count : 0);
+      matched = true;
+    }
 
     if (matched) {
-      if (!['collect_important_photo', 'important_photo', 'collect_office_key', 'office_key'].includes(q.targetType)) {
+      if (!['collect_important_photo', 'important_photo', 'collect_office_key', 'office_key', 'collect_unknown_tablet', 'collect_ruins_tablets', 'collect_verdant_tablets', 'collect_golem_tablets', 'collect_daily_mech_chip', 'collect_daily_verdant_sample', 'collect_daily_golem_core', 'collect_daily_ancient_log'].includes(q.targetType)) {
         qs.progress = Math.min(q.targetCount, qs.progress + 1);
       }
       state.effects.push({
@@ -1250,6 +1429,18 @@ function onMonsterDefeated(m) {
         if (ctrlPortal) ctrlPortal.label = '⬆️ 발전소 통제실';
       }
       addLog('👑 [AGG-D0 토벌 완료!] 고대의 거대 골렘 AGG-D0를 격파했습니다! 구역 명칭이 [발전소 통제실]로 갱신되었습니다!');
+      if (getQuestState('technoria_11').status === 'active') {
+        const afterEnding = () => {
+          completeQuestById('technoria_11', '고고학자 대장 인디아나');
+          switchZone('technoria_base_camp', 900, 320, true);
+          addLog('🌀 [베이스 캠프 자동 귀환] 유적 붕괴를 피해 테크노리아 베이스 캠프로 무사히 복귀했습니다!');
+        };
+        if (typeof playCutscene === 'function') {
+          playCutscene('cutscene_t11_aggd0_ending', afterEnding);
+        } else {
+          afterEnding();
+        }
+      }
     }
   }
 
@@ -1317,16 +1508,15 @@ function handleWorldInteraction() {
 
   // 3) NPC 상호작용
   for (const npc of z.npcs) {
-    if (npc.hideAfterQuestCompleted && getQuestState(npc.hideAfterQuestCompleted).status === 'completed') {
+    if (typeof isNpcVisibleInZone === 'function' ? !isNpcVisibleInZone(npc) : (npc.hideAfterQuestCompleted && getQuestState(npc.hideAfterQuestCompleted).status === 'completed')) {
       continue;
     }
     if (Math.hypot(p.x - npc.x, p.y - npc.y) <= 75) {
-      if (npc.questRole === 'merchant') {
-        openShopModal(npc.name, npc.shopTownId || state.zoneId);
+      if (typeof handleTechnoriaDeviceOrCutsceneNpc === 'function' && handleTechnoriaDeviceOrCutsceneNpc(npc)) {
         return;
       }
 
-      // 1순위: 완료 보고 가능한 진행 중(active) 퀘스트
+      // 1순위: 완료 보고 가능한 진행 중(active) 퀘스트 (상인 NPC 포함)
       const turnInQuest = QUESTS.find(q => {
         const qs = getQuestState(q.id);
         return qs.status === 'active' && qs.progress >= q.targetCount && q.turnInNpcId === npc.id;
@@ -1336,13 +1526,29 @@ function handleWorldInteraction() {
         return;
       }
 
-      // 2순위: 새로 수락 가능한 퀘스트
+      // 2순위: 새로 수락 가능한 퀘스트 (상인 NPC 포함)
       const availableQuest = QUESTS.find(q => {
         const qs = getQuestState(q.id);
         return qs.status === 'unaccepted' && q.giverId === npc.id && isQuestPrerequisiteMet(q);
       });
       if (availableQuest) {
         acceptQuestFromNpc(availableQuest, npc.name, npc);
+        return;
+      }
+
+      // 수락/완료할 퀘스트가 없을 때 상인 NPC는 대사창 먼저 출력 후 [상점 이용] 선택지 제공
+      if (npc.questRole === 'merchant') {
+        const shopLines = (Array.isArray(npc.lines) && npc.lines.length > 0)
+          ? npc.lines
+          : [`${npc.name}: "어서 오세요! 모험에 필요한 물품을 둘러보시겠어요?"`];
+        const townId = npc.shopTownId || state.zoneId;
+        openNpcDialogPages(`🛒 ${npc.name}`, shopLines, {
+          npcId: npc.id,
+          npcName: npc.name,
+          actionButtonLabel: '🛒 상점 이용 (Enter / F)',
+          onActionButton: () => openShopModal(npc.name, townId)
+        });
+        addLog(`💬 [상점 NPC ${npc.name} 대화] 대사창의 [상점 이용] 버튼을 누르면 상점이 열립니다.`);
         return;
       }
 
@@ -1414,6 +1620,16 @@ function switchZone(targetZoneId, sx = 120, sy = 300, forceAllow = false) {
 
   const zObj = state.zones[targetZoneId];
   addLog(`📍 [지역 이동] ${zObj.name}${zObj.isSafeZone ? ' (🛡️ 적이 없는 안전지대 - HP/MP 자동 회복)' : ''}(으)로 진입했습니다!`);
+  if (typeof checkAndResetDailyQuestsKst === 'function') checkAndResetDailyQuestsKst(false);
+  if (targetZoneId === 'technoria_device_corridor' && getQuestState('technoria_9').status === 'active') {
+    if (!state.seenCutscenes.includes('cutscene_t9_abomination') && typeof playCutscene === 'function') {
+      playCutscene('cutscene_t9_abomination');
+    }
+  } else if (targetZoneId === 'technoria_control_room' && getQuestState('technoria_11').status === 'active') {
+    if (!state.seenCutscenes.includes('cutscene_t11_aggd0_intro') && typeof playCutscene === 'function') {
+      playCutscene('cutscene_t11_aggd0_intro');
+    }
+  }
   savePlayerProgress('지역 이동');
   return true;
 }

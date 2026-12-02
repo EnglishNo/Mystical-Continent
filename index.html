@@ -6,7 +6,7 @@
   <title>Mystical Continent v2.1 — 오프라인 싱글플레이 에디션 (PC / 모바일 / ESP32)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/main.css?v=2.1.12" />
+  <link rel="stylesheet" href="styles/main.css?v=2.1.35" />
 </head>
 
 <body class="view-mode-start h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#05070e] text-slate-100">
@@ -743,25 +743,25 @@
             <span id="invCategoryCountLabel" class="text-[10px] sm:text-[11px] font-mono text-slate-400 whitespace-nowrap">표시 중: 0종</span>
           </div>
 
-          <!-- 인벤토리 카테고리 탭 바 (모바일 깔끔한 3열 그리드 / PC 가로 나열) -->
-          <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1 sm:gap-1.5 bg-slate-900/90 p-1 sm:p-1.5 rounded-xl border border-slate-800">
-            <button id="invTab_all" type="button" data-inv-tab="all" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[10px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
+          <!-- 인벤토리 카테고리 탭 바 (상단: 전체·장비·칭호·회복 / 하단: 일반·중요, 4열 동일 크기 고정) -->
+          <div class="grid grid-cols-4 gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+            <button id="invTab_all" type="button" data-inv-tab="all" class="w-full h-8 sm:h-9 px-1 rounded-lg bg-amber-500 text-slate-950 border border-amber-300 text-[10px] sm:text-xs font-extrabold transition whitespace-nowrap flex items-center justify-center">
               📋 전체
             </button>
-            <button id="invTab_equip" type="button" data-inv-tab="equip" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold transition whitespace-nowrap text-center">
+            <button id="invTab_equip" type="button" data-inv-tab="equip" class="w-full h-8 sm:h-9 px-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-transparent text-[10px] sm:text-xs font-extrabold transition whitespace-nowrap flex items-center justify-center">
               ⚔️ 장비
             </button>
-            <button id="invTab_consumable" type="button" data-inv-tab="consumable" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold transition whitespace-nowrap text-center">
+            <button id="invTab_title" type="button" data-inv-tab="title" class="w-full h-8 sm:h-9 px-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-transparent text-[10px] sm:text-xs font-extrabold transition whitespace-nowrap flex items-center justify-center">
+              🏅 칭호
+            </button>
+            <button id="invTab_consumable" type="button" data-inv-tab="consumable" class="w-full h-8 sm:h-9 px-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-transparent text-[10px] sm:text-xs font-extrabold transition whitespace-nowrap flex items-center justify-center">
               🧪 회복
             </button>
-            <button id="invTab_general" type="button" data-inv-tab="general" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold transition whitespace-nowrap text-center">
+            <button id="invTab_general" type="button" data-inv-tab="general" class="w-full h-8 sm:h-9 px-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-transparent text-[10px] sm:text-xs font-extrabold transition whitespace-nowrap flex items-center justify-center">
               📦 일반
             </button>
-            <button id="invTab_important" type="button" data-inv-tab="important" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold transition whitespace-nowrap text-center">
+            <button id="invTab_important" type="button" data-inv-tab="important" class="w-full h-8 sm:h-9 px-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-transparent text-[10px] sm:text-xs font-extrabold transition whitespace-nowrap flex items-center justify-center">
               🗝️ 중요
-            </button>
-            <button id="invTab_title" type="button" data-inv-tab="title" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 text-[10px] sm:text-xs font-bold transition whitespace-nowrap text-center">
-              🏅 칭호
             </button>
           </div>
 
@@ -859,21 +859,30 @@
       <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 bg-slate-950 p-2 sm:p-2.5 rounded-xl border border-slate-800 shrink-0">
         <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1 sm:gap-1.5">
           <span class="hidden sm:inline text-[11px] font-bold text-slate-400 mr-1">분류:</span>
-          <button id="questCatMain" type="button" class="px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
+          <button id="questCatMain" type="button" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
             👑 메인 (20)
           </button>
-          <button id="questCatSub" type="button" class="px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
-            🌿 서브 (4)
+          <button id="questCatMystic" type="button" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
+            🌀 미스틱 (12)
           </button>
-          <button id="questCatAll" type="button" class="px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
-            📚 전체 (24)
+          <button id="questCatSub" type="button" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
+            🌿 서브 (9)
+          </button>
+          <button id="questCatDaily" type="button" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-yellow-300 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
+            ☀️ 일일 (12)
+          </button>
+          <button id="questCatAll" type="button" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
+            📚 전체 (53)
           </button>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1 sm:gap-1.5">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 sm:gap-1.5">
           <span class="hidden sm:inline text-[11px] font-bold text-slate-400 mr-1">상태:</span>
           <button id="questFilterAll" type="button" class="px-1.5 py-1 sm:px-2.5 sm:py-1 rounded-lg bg-sky-600 text-white text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
             📋 전체
+          </button>
+          <button id="questFilterAvailable" type="button" class="px-1.5 py-1 sm:px-2.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
+            ❗ 수락 가능 (<span id="availableQuestCountBadge">0</span>)
           </button>
           <button id="questFilterActive" type="button" class="px-1.5 py-1 sm:px-2.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] sm:text-xs font-extrabold transition whitespace-nowrap text-center">
             🔥 진행 (<span id="activeQuestCountBadge">0</span>)
@@ -966,6 +975,30 @@
 
   
   <!-- ======================= [모달 2.9] 새 캐릭터 생성 모달 (이름 / 성별[남·여] / 직업 선택) ======================= -->
+  <!-- 캐릭터 삭제 확인 경고 모달 -->
+  <section id="deleteCharConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-rose-500/90 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-start gap-3 border-b border-slate-800 pb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/50 flex items-center justify-center text-xl shrink-0">⚠️</div>
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-rose-300">캐릭터 삭제 확인</h2>
+          <p class="text-xs text-slate-400 mt-0.5">삭제된 캐릭터와 진행 기록은 복구할 수 없습니다.</p>
+        </div>
+      </div>
+      <div id="deleteCharConfirmText" class="bg-slate-950 border border-rose-500/30 rounded-xl p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+        정말로 이 캐릭터를 삭제하시겠습니까?
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btnCancelDeleteChar" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold border border-slate-600 transition">
+          취소
+        </button>
+        <button id="btnConfirmDeleteChar" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-extrabold border border-rose-400/60 shadow-lg transition">
+          🗑️ 삭제 확인
+        </button>
+      </div>
+    </div>
+  </section>
+
   <section id="createCharModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 items-center justify-center p-4">
     <div class="bg-slate-900 border-2 border-sky-400/90 rounded-2xl max-w-xl w-full p-5 shadow-2xl flex flex-col gap-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -1090,35 +1123,38 @@
   </div>
 
     <!-- [1] Data Layer (순수 정적 데이터: 클래스/아이템, 퀘스트, 월드 맵, 몬스터) -->
-  <script src="data/items.js?v=2.1.12"></script>
-  <script src="data/quests.js?v=2.1.12"></script>
-  <script src="data/technoriaZonesAndMonsters.js?v=2.1.12"></script>
-  <script src="data/zones.js?v=2.1.12"></script>
-  <script src="data/monsterStats.js?v=2.1.12"></script>
-  <script src="data/monsters.js?v=2.1.12"></script>
+  <script src="data/items.js?v=2.1.35"></script>
+  <script src="data/quests.js?v=2.1.35"></script>
+  <script src="data/technoriaQuestsAndCutscenes.js?v=2.1.35"></script>
+  <script src="data/technoriaZonesAndMonsters.js?v=2.1.35"></script>
+  <script src="data/zones.js?v=2.1.35"></script>
+  <script src="data/monsterStats.js?v=2.1.35"></script>
+  <script src="data/monsters.js?v=2.1.35"></script>
 
   <!-- [2] Graphics Layer (사운드 엔진, 3D 도트 셰이더, 서브컬처 캐릭터/몬스터/보스 도트, 월드 렌더러) -->
-  <script src="graphics/soundEngine.js?v=2.1.12"></script>
-  <script src="graphics/pixelShader.js?v=2.1.12"></script>
-  <script src="graphics/characterRenderer.js?v=2.1.12"></script>
-  <script src="graphics/spriteEngine.js?v=2.1.12"></script>
-  <script src="graphics/environmentRenderer.js?v=2.1.12"></script>
-  <script src="graphics/canvasRenderer.js?v=2.1.12"></script>
+  <script src="graphics/soundEngine.js?v=2.1.35"></script>
+  <script src="graphics/pixelShader.js?v=2.1.35"></script>
+  <script src="graphics/characterRenderer.js?v=2.1.35"></script>
+  <script src="graphics/spriteEngine.js?v=2.1.35"></script>
+  <script src="graphics/environmentRenderer.js?v=2.1.35"></script>
+  <script src="graphics/canvasRenderer.js?v=2.1.35"></script>
 
   <!-- [3] Core Engine Layer (v2.1 속성·상태이상·만렙·칭호 엔진, 게임 상태, 전투/스킬/퀘스트 로직, 물리 충돌 및 메인 루프) -->
-  <script src="core/elementAndStatus.js?v=2.1.12"></script>
-  <script src="core/state.js?v=2.1.12"></script>
-  <script src="core/combatAndQuests.js?v=2.1.12"></script>
-  <script src="core/technoriaBossAI.js?v=2.1.12"></script>
-  <script src="core/physicsAndLoop.js?v=2.1.12"></script>
+  <script src="core/elementAndStatus.js?v=2.1.35"></script>
+  <script src="core/state.js?v=2.1.35"></script>
+  <script src="core/cutsceneEngine.js?v=2.1.35"></script>
+  <script src="core/minigameEngine.js?v=2.1.35"></script>
+  <script src="core/combatAndQuests.js?v=2.1.35"></script>
+  <script src="core/technoriaBossAI.js?v=2.1.35"></script>
+  <script src="core/physicsAndLoop.js?v=2.1.35"></script>
 
   <!-- [4] Storage & Network Layer (로컬/JSON 영구 파일/RPi 4 서버 세이브 동기화 매니저) -->
-  <script src="storage/saveManager.js?v=2.1.12"></script>
+  <script src="storage/saveManager.js?v=2.1.35"></script>
 
   <!-- [5] UI & Input Layer (HUD/모달 제어, 캐릭터 슬롯/상점, 키보드·마우스·센서 입력 바인딩) -->
-  <script src="ui/hudAndModals.js?v=2.1.12"></script>
-  <script src="ui/inputAndEvents.js?v=2.1.12"></script>
-  <script src="ui/esp32WebSerial.js?v=2.1.12"></script>
+  <script src="ui/hudAndModals.js?v=2.1.35"></script>
+  <script src="ui/inputAndEvents.js?v=2.1.35"></script>
+  <script src="ui/esp32WebSerial.js?v=2.1.35"></script>
   <!-- 모바일 기기 세로 모드 전용 안내 오버레이 (가로 회전 시에만 표시, 가로 모드 버튼 없음) -->
   <div id="mobileRotateGuard" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center gap-3">
     <div class="text-4xl animate-bounce">📱</div>

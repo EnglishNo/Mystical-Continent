@@ -936,6 +936,27 @@
     const moveX = Number.isFinite(rawLy) ? Math.max(-1, Math.min(1, -rawLy)) : 0;
     const moveY = Number.isFinite(rawLx) ? Math.max(-1, Math.min(1, rawLx)) : 0;
 
+    // v2.1 컷씬 / 미니게임 전용 ESP32 입력 라우팅
+    if (typeof isCutsceneActive === 'function' && isCutsceneActive()) {
+      const bA = Number(d.a) ? 1 : 0;
+      const bB = Number(d.b) ? 1 : 0;
+      if (bA === 1 && prev.a === 0 && typeof advanceCutsceneLineManual === 'function') {
+        advanceCutsceneLineManual();
+      }
+      if (bB === 1 && prev.b === 0 && typeof openCutsceneSkipConfirm === 'function') {
+        openCutsceneSkipConfirm();
+      }
+      prev.a = bA; prev.b = bB;
+      return;
+    }
+    if (typeof isMinigameActive === 'function' && isMinigameActive() && typeof handleMinigameEsp32Input === 'function') {
+      const bA = Number(d.a) ? 1 : 0;
+      const bB = Number(d.b) ? 1 : 0;
+      handleMinigameEsp32Input(d, moveX, moveY, bA, bA === 1 && prev.a === 0, bB === 1 && prev.b === 0);
+      prev.a = bA; prev.b = bB;
+      return;
+    }
+
     if (isUiCursorMode) {
       setVirtualCursorVisible(true);
       moveVirtualCursor(moveX, moveY, now);

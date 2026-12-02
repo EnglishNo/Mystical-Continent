@@ -16,6 +16,7 @@ function hydrateSavedItem(rawItem) {
     ...dbItem,
     // DB에 정의된 최신 아이템 타입·인벤토리 탭 분류·세트 식별자·설명을 우선 반영
     type: dbItem.type || rawItem.type || 'quest',
+    invCategory: dbItem.invCategory || rawItem.invCategory || (dbItem.type === 'quest' ? 'important' : undefined),
     invCategory: dbItem.invCategory || rawItem.invCategory || undefined,
     setKey: rawItem.setKey || dbItem.setKey || undefined,
     uniqueEffect: rawItem.uniqueEffect || dbItem.uniqueEffect || undefined,
@@ -116,6 +117,8 @@ function exportSavePayload(preserveTimestamp = false) {
     playerDead: Boolean(state.playerDead),
     respawnTownId: state.respawnTownId || 'forest_town',
     unlockedSailing: inferUnlockedSailingFromQuests(state.questStates, state.unlockedSailing),
+    seenCutscenes: Array.isArray(state.seenCutscenes) ? [...state.seenCutscenes] : [],
+    dailyQuestDateKst: state.dailyQuestDateKst || (typeof getCurrentKstDateString === 'function' ? getCurrentKstDateString() : ''),
     storyFlags: {
       ...(typeof createDefaultStoryFlags === 'function' ? createDefaultStoryFlags() : {}),
       ...(state.storyFlags || {})
@@ -429,6 +432,9 @@ function applySavedPayload(data) {
 
   // v2.0 항해 해금 목록 및 스토리 진행 플래그 복원
   state.unlockedSailing = inferUnlockedSailingFromQuests(state.questStates, data.unlockedSailing);
+  state.seenCutscenes = Array.isArray(data.seenCutscenes) ? [...data.seenCutscenes] : [];
+  state.dailyQuestDateKst = typeof data.dailyQuestDateKst === 'string' ? data.dailyQuestDateKst : '';
+  if (typeof checkAndResetDailyQuestsKst === 'function') checkAndResetDailyQuestsKst(true);
   state.storyFlags = {
     ...(typeof createDefaultStoryFlags === 'function' ? createDefaultStoryFlags() : {}),
     ...(data.storyFlags || {})

@@ -492,7 +492,7 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
   if (m.state === 'SERAPH_STEALTH') {
     m.state = 'CHASE';
     if (!m.stealthTimer || m.stealthTimer <= 0) {
-      m.stealthTimer = m.timer && m.timer > 0 ? m.timer : 16.0;
+      m.stealthTimer = m.timer && m.timer > 0 ? Math.min(8.5, m.timer) : 8.5;
       m.stealthTpTimer = 4.0;
     }
   }
@@ -515,7 +515,7 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
 
   // ==========================================================================
   // [세라피리아 은신 버프 타이머]
-  // - 16초간 투명화 유지 (피격 불가 + 이동속도 1.2배)
+  // - 8.5초간 투명화 유지 (피격 불가 + 이동속도 1.2배)
   // - 은신 중 4초마다 플레이어 주변(맵 이동 가능 영역 Clamp)으로 텔레포트
   // - 은신 중 플레이어와 근접 시 은신을 풀지 않고 평소처럼 기본 근접 공격 수행
   // ==========================================================================
@@ -536,19 +536,53 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
       m.stealthTpTimer = 4.0;
       state.effects.push({ kind: 'water_ripple', x: m.x, y: m.y, r: 38, ttl: 0.45, maxTtl: 0.45 });
 
-      const tpAngle = Math.random() * Math.PI * 2;
-      const tpDist = 78 + Math.random() * 26;
-      const clamped = clampInsideMapBoundary(
-        p.x + Math.cos(tpAngle) * tpDist,
-        p.y + Math.sin(tpAngle) * tpDist,
-        52
-      );
-      m.x = clamped.x;
-      m.y = clamped.y;
+      // 플레이어가 벽·장애물에 붙어 있어도 벽에 끼이지 않도록 안전 지점 탐색
+      const curZone = state.zones && state.zones[state.zoneId];
+      const zW = (curZone && (curZone.worldW || curZone.width)) || 900;
+      const zH = (curZone && (curZone.worldH || curZone.height)) || 600;
+      const obsList = (curZone && Array.isArray(curZone.obstacles)) ? curZone.obstacles : [];
+      const pad = Math.max(64, (m.r || 28) + 26);
+      const isSafeTp = (tx, ty) => {
+        if (tx < pad || tx > zW - pad || ty < pad || ty > zH - pad) return false;
+        for (const ob of obsList) {
+          const cx = Math.max(ob.x, Math.min(tx, ob.x + ob.w));
+          const cy = Math.max(ob.y, Math.min(ty, ob.y + ob.h));
+          if (Math.hypot(tx - cx, ty - cy) < (m.r || 28) + 12) return false;
+        }
+        return true;
+      };
+      const toCenterAng = Math.atan2(zH * 0.5 - p.y, zW * 0.5 - p.x);
+      let chosen = null;
+      const startOffset = Math.random() * Math.PI * 2;
+      for (let i = 0; i < 16; i++) {
+        const ang = (i < 6)
+          ? (toCenterAng + (i - 2.5) * 0.35)
+          : (startOffset + (Math.PI * 2 * (i - 6)) / 10);
+        const tpDist = 82 + (i % 3) * 18;
+        const tx = p.x + Math.cos(ang) * tpDist;
+        const ty = p.y + Math.sin(ang) * tpDist;
+        if (isSafeTp(tx, ty)) {
+          chosen = { x: tx, y: ty };
+          break;
+        }
+      }
+      if (!chosen) {
+        // 중앙 방향으로 단계적으로 안전한 빈 공간 탐색
+        for (let step = 1; step <= 10; step++) {
+          const ratio = step / 10;
+          const tx = p.x + (zW * 0.5 - p.x) * ratio;
+          const ty = p.y + (zH * 0.5 - p.y) * ratio;
+          if (isSafeTp(tx, ty)) {
+            chosen = { x: tx, y: ty };
+            break;
+          }
+        }
+        if (!chosen) chosen = { x: zW * 0.5, y: zH * 0.5 };
+      }
+      const finalSafe = clampInsideMapBoundary(chosen.x, chosen.y, pad);
+      m.x = finalSafe.x;
+      m.y = finalSafe.y;
       resolveObstacleOverlap(m);
-      const afterClamp = clampInsideMapBoundary(m.x, m.y, 48);
-      m.x = afterClamp.x;
-      m.y = afterClamp.y;
 
       soundFX.play('dodge');
       state.effects.push({ kind: 'water_ripple', x: m.x, y: m.y, r: 44, ttl: 0.55, maxTtl: 0.55 });
@@ -562,7 +596,7 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
       m.patternCd = 7.0; // 은신 패턴 종료 시 재카운트
       state.effects.push({ kind: 'water_ripple', x: m.x, y: m.y, r: 46, ttl: 0.55, maxTtl: 0.55 });
       spawnParticles(m.x, m.y, 26, ['#38bdf8', '#ec4899', '#ffffff'], 210, 5, 0.45);
-      addLog('🌫️ [세라피리아 은신 종료!] 16초가 경과하여 세라피리아의 투명화가 해제되었습니다!');
+      addLog('🌫️ [세라피리아 은신 종료!] 8.5초가 경과하여 세라피리아의 투명화가 해제되었습니다!');
     }
   } else {
     m.stealthed = false;
@@ -598,14 +632,14 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
       m.patternCd = 7.0;
       const roll = Math.random();
       if (roll < 0.34) {
-        // 패턴 1: 16초간 투명화 은신 (이동속도 1.2배 · 4초마다 플레이어 주변 텔레포트 · 근접 시 평소처럼 일반 공격)
+        // 패턴 1: 8.5초간 투명화 은신 (이동속도 1.2배 · 4초마다 플레이어 주변 텔레포트 · 근접 시 평소처럼 일반 공격)
         m.stealthed = true;
-        m.stealthTimer = 16.0;
+        m.stealthTimer = 8.5;
         m.stealthTpTimer = 4.0;
         m.rippleTick = 0;
         m.patternCd = 7.0;
         spawnParticles(m.x, m.y, 28, ['#38bdf8', '#a855f7', '#e0f2fe'], 200, 5, 0.5);
-        addLog('🌫️ [세라피리아 안개 은신!] 세라피리아가 16초간 투명화(이속 1.2배 · 피격 불가) 상태로 전환합니다! (은신 중 4초마다 텔레포트하며 근접 시 평소처럼 공격)');
+        addLog('🌫️ [세라피리아 안개 은신!] 세라피리아가 8.5초간 투명화(이속 1.2배 · 피격 불가) 상태로 전환합니다! (은신 중 4초마다 텔레포트하며 근접 시 평소처럼 공격)');
       } else if (roll < 0.67) {
         // 패턴 2: 유도탄을 2초에 1발씩 최대 4발 순차 발사 (이속 1.1배 · 공격으로 파괴 불가)
         m.homingShotsLeft = 4;
@@ -879,7 +913,7 @@ function stepSimulation(rawDt) {
   const nearInteractable =
     z.portals.some(pt => Math.hypot(p.x - pt.x, p.y - pt.y) <= pt.r + 45) ||
     z.chests.some(ch => !ch.opened && Math.hypot(p.x - ch.x, p.y - ch.y) <= 60) ||
-    z.npcs.some(np => !(np.hideAfterQuestCompleted && getQuestState(np.hideAfterQuestCompleted).status === 'completed') && Math.hypot(p.x - np.x, p.y - np.y) <= 68);
+    z.npcs.some(np => (typeof isNpcVisibleInZone === 'function' ? isNpcVisibleInZone(np) : !(np.hideAfterQuestCompleted && getQuestState(np.hideAfterQuestCompleted).status === 'completed')) && Math.hypot(p.x - np.x, p.y - np.y) <= 68);
   const hintBanner = document.getElementById('portalHintBanner');
   if (nearInteractable && !state.isTalkingToNpc) hintBanner.classList.remove('hidden');
   else hintBanner.classList.add('hidden');
@@ -937,7 +971,7 @@ function stepSimulation(rawDt) {
       }
     } else {
       for (const m of state.monsters) {
-        if (m.zone === state.zoneId && m.alive && !m.stealthed) {
+        if (m.zone === state.zoneId && m.alive && !(m.spawnFadeTimer > 0) && !m.stealthed) {
           if (Math.hypot(m.x - proj.x, m.y - proj.y) <= proj.r + m.r) {
             if (m.invincible) {
               state.effects.push({ kind: 'dmg_text', x: m.x, y: m.y - 24, text: '🛡️ 무적!', color: '#38bdf8', ttl: 0.5 });
@@ -1006,10 +1040,26 @@ function stepSimulation(rawDt) {
         m.y = m.sy;
         m.vx = 0;
         m.vy = 0;
-        m.state = 'IDLE';
+        m.state = 'SPAWNING';
+        m.spawnFadeDuration = 0.95;
+        m.spawnFadeTimer = 0.95;
         if (typeof clearStatusEffects === 'function') clearStatusEffects(m);
       }
       continue;
+    }
+    if ((m.spawnFadeTimer || 0) > 0) {
+      m.spawnFadeTimer = Math.max(0, m.spawnFadeTimer - worldDt);
+      m.vx = 0;
+      m.vy = 0;
+      if (m.spawnFadeTimer > 0) {
+        m.state = 'SPAWNING';
+        continue;
+      }
+      m.spawnFadeTimer = 0;
+      m.state = 'IDLE';
+      if (typeof spawnParticles === 'function') {
+        spawnParticles(m.x, m.y, 10, ['#e2e8f0', '#38bdf8', '#fde047'], 110, 3, 0.35);
+      }
     }
     if (m.flash > 0) m.flash = Math.max(0, m.flash - rawDt);
 
