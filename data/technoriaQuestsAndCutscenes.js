@@ -577,7 +577,7 @@ const V21_DAILY_QUESTS = [
     story: '유적지로 향하는 길의 안전을 확보하기 위해 기계 슬라임들을 정리해 달라는 일일 조사 의뢰입니다.',
     objectiveLabel: '기계 슬라임 계열 15마리 처치 후 노아에게 보고',
     targetType: 'mech_slime_kill', targetCount: 15,
-    rewardExp: 2500, rewardGold: 2200, rewardItems: [{ id: 'ancient_part', count: 2 }, { id: 'potion_elixir', count: 2 }],
+    rewardExp: 2875, rewardGold: 2200, rewardItems: [{ id: 'ancient_part', count: 2 }, { id: 'potion_elixir', count: 2 }],
     startDialogLines: ['고고학자 노아: "오늘도 유적지 길목에 기계 슬라임이 많이 늘어났네요. 15마리만 정리해 주시면 고대의 부품을 사례로 드릴게요!"'],
     completeDialogLines: ['고고학자 노아: "수고하셨습니다! 덕분에 조사팀 이동이 한결 안전해졌어요."']
   },
@@ -591,7 +591,7 @@ const V21_DAILY_QUESTS = [
     story: '유적지 내부에 들끓는 메카닉 모스키토 무리를 퇴치해 조사를 돕는 일일 의뢰입니다.',
     objectiveLabel: '메카닉 모스키토 15마리 처치 후 노아에게 보고',
     targetType: 'mech_mosquito_kill', targetCount: 15,
-    rewardExp: 3000, rewardGold: 2600, rewardItems: [{ id: 'ancient_part', count: 3 }, { id: 'potion_elixir', count: 2 }],
+    rewardExp: 3450, rewardGold: 2600, rewardItems: [{ id: 'ancient_part', count: 3 }, { id: 'potion_elixir', count: 2 }],
     startDialogLines: ['고고학자 노아: "유적지 중앙과 방들에 메카닉 모스키토가 너무 많아졌어요. 15마리만 처리해 주시겠어요?"'],
     completeDialogLines: ['고고학자 노아: "정말 감사합니다! 여기 고대의 부품과 엘릭서입니다."']
   },
@@ -605,7 +605,7 @@ const V21_DAILY_QUESTS = [
     story: '기계형 몬스터들에게서 일정 확률로 떨어지는 고대 연산 칩 3개를 모아 오는 연구 의뢰입니다.',
     objectiveLabel: '기계 슬라임·모스키토 처치로 고대 연산 칩 3개 수집 후 노아에게 보고',
     targetType: 'collect_daily_mech_chip', targetCount: 3,
-    rewardExp: 3400, rewardGold: 3000, rewardItems: [{ id: 'ancient_part', count: 3 }, { id: 'potion_elixir', count: 3 }],
+    rewardExp: 3910, rewardGold: 3000, rewardItems: [{ id: 'ancient_part', count: 3 }, { id: 'potion_elixir', count: 3 }],
     startDialogLines: ['고고학자 노아: "기계 슬라임이나 모스키토에게서 나오는 고대 연산 칩 3개만 모아 주실 수 있나요? 분석에 꼭 필요해요!"'],
     completeDialogLines: ['고고학자 노아: "완벽한 상태의 연산 칩이네요! 오늘도 큰 도움이 됐습니다."']
   },
@@ -619,7 +619,7 @@ const V21_DAILY_QUESTS = [
     story: '녹광석 보관실의 녹광 좀비들을 정리해 지하 조사를 돕는 일일 의뢰입니다.',
     objectiveLabel: '녹광 좀비 계열 15마리 처치 후 리암에게 보고',
     targetType: 'verdant_zombie_kill', targetCount: 15,
-    rewardExp: 4200, rewardGold: 3600, rewardItems: [{ id: 'verdant_ore', count: 2 }, { id: 'potion_elixir', count: 3 }],
+    rewardExp: 4830, rewardGold: 3600, rewardItems: [{ id: 'verdant_ore', count: 2 }, { id: 'potion_elixir', count: 3 }],
     startDialogLines: ['고고학자 리암: "지하 녹광석 보관실의 좀비들이 다시 모여들고 있습니다. 15마리만 정리해 주시면 녹광석을 챙겨 드리겠습니다."'],
     completeDialogLines: ['고고학자 리암: "고생 많으셨습니다! 여기 녹광석과 보급품입니다."']
   },
@@ -633,7 +633,7 @@ const V21_DAILY_QUESTS = [
     story: '위험도가 높은 변형·침식 녹광 좀비를 소탕하는 일일 의뢰입니다.',
     objectiveLabel: '변형·침식 녹광 좀비 12마리 처치 후 리암에게 보고',
     targetType: 'verdant_elite_kill', targetCount: 12,
-    rewardExp: 4800, rewardGold: 4200, rewardItems: [{ id: 'verdant_ore', count: 3 }, { id: 'potion_elixir', count: 3 }],
+    rewardExp: 5520, rewardGold: 4200, rewardItems: [{ id: 'verdant_ore', count: 3 }, { id: 'potion_elixir', count: 3 }],
     startDialogLines: ['고고학자 리암: "보관실 02와 03의 변형·침식 녹광 좀비가 특히 위험합니다. 12마리만 토벌해 주시겠습니까?"'],
     completeDialogLines: ['고고학자 리암: "역시 모험가님이십니다. 안전하게 조사할 수 있겠네요!"']
   },
@@ -647,7 +647,7 @@ const V21_DAILY_QUESTS = [
     story: '녹광 좀비들에게서 일정 확률로 얻는 농축 녹광 시료 3개를 모아 오는 연구 의뢰입니다.',
     objectiveLabel: '녹광 좀비 계열 처치로 농축 녹광 시료 3개 수집 후 리암에게 보고',
     targetType: 'collect_daily_verdant_sample', targetCount: 3,
-    rewardExp: 5200, rewardGold: 4500, rewardItems: [{ id: 'verdant_ore', count: 3 }, { id: 'potion_elixir', count: 4 }],
+    rewardExp: 5980, rewardGold: 4500, rewardItems: [{ id: 'verdant_ore', count: 3 }, { id: 'potion_elixir', count: 4 }],
     startDialogLines: ['고고학자 리암: "녹광석의 독성 성분을 해독할 연구를 하고 있습니다. 녹광 좀비에게서 농축 녹광 시료 3개만 채취해 주세요."'],
     completeDialogLines: ['고고학자 리암: "귀중한 시료 감사합니다! 연구가 크게 진전되겠군요."']
   },
@@ -661,7 +661,7 @@ const V21_DAILY_QUESTS = [
     story: '골렘 제조실의 AGG-D1~3 기체들을 정리해 심층부 안전을 확보하는 일일 의뢰입니다.',
     objectiveLabel: 'AGG-D1~3 골렘 12마리 처치 후 클라라에게 보고',
     targetType: 'golem_kill', targetCount: 12,
-    rewardExp: 6200, rewardGold: 5500, rewardItems: [{ id: 'golem_fragment', count: 2 }, { id: 'potion_elixir', count: 4 }],
+    rewardExp: 7130, rewardGold: 5500, rewardItems: [{ id: 'golem_fragment', count: 2 }, { id: 'potion_elixir', count: 4 }],
     startDialogLines: ['고고학자 클라라: "골렘 제조실의 AGG-D 기체들이 아직도 자율 가동 중이에요. 12기만 정지시켜 주실 수 있나요?"'],
     completeDialogLines: ['고고학자 클라라: "대단해요! 여기 골렘의 파편과 보급품 챙겨 가세요!"']
   },
@@ -675,7 +675,7 @@ const V21_DAILY_QUESTS = [
     story: 'AGG-D 시리즈에게서 떨어지는 골렘 제어 코어 조각 3개를 회수하는 의뢰입니다.',
     objectiveLabel: 'AGG-D1~3 처치로 골렘 제어 코어 조각 3개 수집 후 클라라에게 보고',
     targetType: 'collect_daily_golem_core', targetCount: 3,
-    rewardExp: 6800, rewardGold: 6000, rewardItems: [{ id: 'golem_fragment', count: 3 }, { id: 'potion_elixir', count: 4 }],
+    rewardExp: 7820, rewardGold: 6000, rewardItems: [{ id: 'golem_fragment', count: 3 }, { id: 'potion_elixir', count: 4 }],
     startDialogLines: ['고고학자 클라라: "고대 골렘들의 연산 구조를 해독하려면 제어 코어 조각 3개가 필요해요. 부탁드려도 될까요?"'],
     completeDialogLines: ['고고학자 클라라: "덕분에 고대 공학 복원에 한 걸음 더 가까워졌어요!"']
   },
@@ -689,7 +689,7 @@ const V21_DAILY_QUESTS = [
     story: '테크노리아 전역의 몬스터에게서 발견되는 고대 기록판 3개를 모아 오는 의뢰입니다.',
     objectiveLabel: '테크노리아 몬스터 처치로 훼손된 고대 기록판 3개 수집 후 클라라에게 보고',
     targetType: 'collect_daily_ancient_log', targetCount: 3,
-    rewardExp: 5600, rewardGold: 5000, rewardItems: [{ id: 'ancient_part', count: 2 }, { id: 'verdant_ore', count: 2 }, { id: 'golem_fragment', count: 1 }],
+    rewardExp: 6440, rewardGold: 5000, rewardItems: [{ id: 'ancient_part', count: 2 }, { id: 'verdant_ore', count: 2 }, { id: 'golem_fragment', count: 1 }],
     startDialogLines: ['고고학자 클라라: "유적 전역에 흩어진 고대 기록판 3개만 회수해 주시면 다양한 제작 재료를 드릴게요!"'],
     completeDialogLines: ['고고학자 클라라: "정말 귀한 자료예요! 약속드린 제작 재료들입니다."']
   },
@@ -704,7 +704,7 @@ const V21_DAILY_QUESTS = [
     objectiveLabel: '유적지 입구 출입 장치에서 뱀 게임 1회 클리어 후 엘라에게 보고',
     targetType: 'daily_minigame_snake', targetCount: 1,
     minigameId: 'snake',
-    rewardExp: 3800, rewardGold: 3500, rewardItems: [{ id: 'ancient_part', count: 3 }, { id: 'potion_elixir', count: 3 }],
+    rewardExp: 4370, rewardGold: 3500, rewardItems: [{ id: 'ancient_part', count: 3 }, { id: 'potion_elixir', count: 3 }],
     startDialogLines: ['고고학자 엘라: "유적지 입구의 출입 장치 보안 프로그램이 매일 재인증을 요구하더라고요. 출입 장치에 말을 걸어 뱀 게임을 한 번 클리어해 주시겠어요?"'],
     completeDialogLines: ['고고학자 엘라: "덕분에 오늘도 출입문이 안정적으로 유지되겠어요! 감사해요!"']
   },
@@ -718,7 +718,7 @@ const V21_DAILY_QUESTS = [
     story: '유적지 방 01(AGG-A) 또는 02(AGG-B)의 인증 미니게임을 클리어해 단말기 동작을 점검하는 일일 의뢰입니다.',
     objectiveLabel: 'AGG-A(샤프심) 또는 AGG-B(홈런) 미니게임 1회 클리어 후 엘라에게 보고',
     targetType: 'daily_minigame_ab', targetCount: 1,
-    rewardExp: 4600, rewardGold: 4200, rewardItems: [{ id: 'verdant_ore', count: 3 }, { id: 'potion_elixir', count: 3 }],
+    rewardExp: 5290, rewardGold: 4200, rewardItems: [{ id: 'verdant_ore', count: 3 }, { id: 'potion_elixir', count: 3 }],
     startDialogLines: ['고고학자 엘라: "유적지 방 01의 AGG-A나 방 02의 AGG-B 단말기 중 하나를 테스트해 주세요! 미니게임을 1회 클리어하시면 됩니다."'],
     completeDialogLines: ['고고학자 엘라: "단말기 로그가 아주 정상적이네요! 여기 보상입니다."']
   },
@@ -733,7 +733,7 @@ const V21_DAILY_QUESTS = [
     objectiveLabel: '골렘 제조실 01의 AGG-E에서 미로 탈출 1회 클리어 후 엘라에게 보고',
     targetType: 'daily_minigame_maze', targetCount: 1,
     minigameId: 'maze',
-    rewardExp: 6000, rewardGold: 5500, rewardItems: [{ id: 'golem_fragment', count: 3 }, { id: 'potion_elixir', count: 4 }],
+    rewardExp: 6900, rewardGold: 5500, rewardItems: [{ id: 'golem_fragment', count: 3 }, { id: 'potion_elixir', count: 4 }],
     startDialogLines: ['고고학자 엘라: "골렘 제조실 01의 AGG-E 단말기 미로 보안 프로그램을 점검해 주세요! 60초 안에 클리어하고 돌아오시면 골렘의 파편을 드릴게요."'],
     completeDialogLines: ['고고학자 엘라: "훌륭해요! 덕분에 심층부 보안 장치 분석에 큰 도움이 됐습니다."']
   }

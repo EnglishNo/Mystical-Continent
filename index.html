@@ -6,7 +6,7 @@
   <title>Mystical Continent v2.1 — 오프라인 싱글플레이 에디션 (PC / 모바일 / ESP32)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/main.css?v=2.1.42" />
+  <link rel="stylesheet" href="styles/main.css?v=2.1.43" />
 </head>
 
 <body class="view-mode-start h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#05070e] text-slate-100">
@@ -1122,38 +1122,38 @@
   </div>
 
     <!-- [1] Data Layer (순수 정적 데이터: 클래스/아이템, 퀘스트, 월드 맵, 몬스터) -->
-  <script src="data/items.js?v=2.1.42"></script>
-  <script src="data/quests.js?v=2.1.42"></script>
-  <script src="data/technoriaQuestsAndCutscenes.js?v=2.1.42"></script>
-  <script src="data/technoriaZonesAndMonsters.js?v=2.1.42"></script>
-  <script src="data/zones.js?v=2.1.42"></script>
-  <script src="data/monsterStats.js?v=2.1.42"></script>
-  <script src="data/monsters.js?v=2.1.42"></script>
+  <script src="data/items.js?v=2.1.43"></script>
+  <script src="data/quests.js?v=2.1.43"></script>
+  <script src="data/technoriaQuestsAndCutscenes.js?v=2.1.43"></script>
+  <script src="data/technoriaZonesAndMonsters.js?v=2.1.43"></script>
+  <script src="data/zones.js?v=2.1.43"></script>
+  <script src="data/monsterStats.js?v=2.1.43"></script>
+  <script src="data/monsters.js?v=2.1.43"></script>
 
   <!-- [2] Graphics Layer (사운드 엔진, 3D 도트 셰이더, 서브컬처 캐릭터/몬스터/보스 도트, 월드 렌더러) -->
-  <script src="graphics/soundEngine.js?v=2.1.42"></script>
-  <script src="graphics/pixelShader.js?v=2.1.42"></script>
-  <script src="graphics/characterRenderer.js?v=2.1.42"></script>
-  <script src="graphics/spriteEngine.js?v=2.1.42"></script>
-  <script src="graphics/environmentRenderer.js?v=2.1.42"></script>
-  <script src="graphics/canvasRenderer.js?v=2.1.42"></script>
+  <script src="graphics/soundEngine.js?v=2.1.43"></script>
+  <script src="graphics/pixelShader.js?v=2.1.43"></script>
+  <script src="graphics/characterRenderer.js?v=2.1.43"></script>
+  <script src="graphics/spriteEngine.js?v=2.1.43"></script>
+  <script src="graphics/environmentRenderer.js?v=2.1.43"></script>
+  <script src="graphics/canvasRenderer.js?v=2.1.43"></script>
 
   <!-- [3] Core Engine Layer (v2.1 속성·상태이상·만렙·칭호 엔진, 게임 상태, 전투/스킬/퀘스트 로직, 물리 충돌 및 메인 루프) -->
-  <script src="core/elementAndStatus.js?v=2.1.42"></script>
-  <script src="core/state.js?v=2.1.42"></script>
-  <script src="core/cutsceneEngine.js?v=2.1.42"></script>
-  <script src="core/minigameEngine.js?v=2.1.42"></script>
-  <script src="core/combatAndQuests.js?v=2.1.42"></script>
-  <script src="core/technoriaBossAI.js?v=2.1.42"></script>
-  <script src="core/physicsAndLoop.js?v=2.1.42"></script>
+  <script src="core/elementAndStatus.js?v=2.1.43"></script>
+  <script src="core/state.js?v=2.1.43"></script>
+  <script src="core/cutsceneEngine.js?v=2.1.43"></script>
+  <script src="core/minigameEngine.js?v=2.1.43"></script>
+  <script src="core/combatAndQuests.js?v=2.1.43"></script>
+  <script src="core/technoriaBossAI.js?v=2.1.43"></script>
+  <script src="core/physicsAndLoop.js?v=2.1.43"></script>
 
   <!-- [4] Storage & Network Layer (로컬/JSON 영구 파일/RPi 4 서버 세이브 동기화 매니저) -->
-  <script src="storage/saveManager.js?v=2.1.42"></script>
+  <script src="storage/saveManager.js?v=2.1.43"></script>
 
   <!-- [5] UI & Input Layer (HUD/모달 제어, 캐릭터 슬롯/상점, 키보드·마우스·센서 입력 바인딩) -->
-  <script src="ui/hudAndModals.js?v=2.1.42"></script>
-  <script src="ui/inputAndEvents.js?v=2.1.42"></script>
-  <script src="ui/esp32WebSerial.js?v=2.1.42"></script>
+  <script src="ui/hudAndModals.js?v=2.1.43"></script>
+  <script src="ui/inputAndEvents.js?v=2.1.43"></script>
+  <script src="ui/esp32WebSerial.js?v=2.1.43"></script>
   <!-- 모바일 기기 세로 모드 전용 안내 오버레이 (가로 회전 시에만 표시, 가로 모드 버튼 없음) -->
   <div id="mobileRotateGuard" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center gap-3">
     <div class="text-4xl animate-bounce">📱</div>

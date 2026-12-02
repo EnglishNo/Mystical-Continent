@@ -1296,9 +1296,10 @@ function renderCanvas(nowMs) {
   for (const pt of (z.portals || [])) {
     ctx.fillRect(mmX + (pt.x / bounds.w) * mmW - 2, mmY + (pt.y / bounds.h) * mmH - 2, 4, 4);
   }
-  // NPC (연노랑)
+  // NPC (연노랑) — 퀘스트 진행으로 사라진 NPC는 미니맵에서도 숨김
   ctx.fillStyle = '#fde047';
   for (const np of (z.npcs || [])) {
+    if (typeof isNpcVisibleInZone === 'function' ? !isNpcVisibleInZone(np) : (np.hideAfterQuestCompleted && getQuestState(np.hideAfterQuestCompleted).status === 'completed')) continue;
     ctx.fillRect(mmX + (np.x / bounds.w) * mmW - 1.5, mmY + (np.y / bounds.h) * mmH - 1.5, 3, 3);
   }
   if (z && z.isSafeZone && Array.isArray(state.otherPlayers)) {

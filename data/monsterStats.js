@@ -66,60 +66,60 @@ const MONSTER_STAT_TABLE = {
 
   // 8) 플라워 아일랜드 : 화단길 01~02 (flower_island_1 ~ 2) (Lv.13~15)
   //    - 해적 세트 장비(10%), 해적 잡동사니(5%), 메인 9장 중요한 사진(15%, 천장 없음)
-  m_fi1_1: { lv: 13, hp: 1195, atk: 152, def: 61, spd: 112, exp: 340, gold: 210, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi1_2: { lv: 13, hp: 1135, atk: 155, def: 58, spd: 106, exp: 350, gold: 220, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi1_3: { lv: 14, hp: 1400, atk: 163, def: 70, spd: 102, exp: 380, gold: 240, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi1_4: { lv: 14, hp: 1300, atk: 159, def: 65, spd: 118, exp: 390, gold: 245, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  m_fi1_1: { lv: 13, hp: 1195, atk: 152, def: 61, spd: 112, exp: 350, gold: 210, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  m_fi1_2: { lv: 13, hp: 1135, atk: 155, def: 58, spd: 106, exp: 360, gold: 220, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  m_fi1_3: { lv: 14, hp: 1400, atk: 163, def: 70, spd: 102, exp: 391, gold: 240, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  m_fi1_4: { lv: 14, hp: 1300, atk: 159, def: 65, spd: 118, exp: 402, gold: 245, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
 
-  m_fi2_1: { lv: 14, hp: 1280, atk: 161, def: 65, spd: 108, exp: 385, gold: 240, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi2_2: { lv: 15, hp: 1565, atk: 171, def: 75, spd: 104, exp: 420, gold: 265, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi2_3: { lv: 15, hp: 1415, atk: 174, def: 70, spd: 106, exp: 430, gold: 270, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi2_4: { lv: 15, hp: 1465, atk: 169, def: 71, spd: 120, exp: 425, gold: 268, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  m_fi2_1: { lv: 14, hp: 1280, atk: 161, def: 65, spd: 108, exp: 397, gold: 240, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  m_fi2_2: { lv: 15, hp: 1565, atk: 171, def: 75, spd: 104, exp: 433, gold: 265, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  m_fi2_3: { lv: 15, hp: 1415, atk: 174, def: 70, spd: 106, exp: 443, gold: 270, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  m_fi2_4: { lv: 15, hp: 1465, atk: 169, def: 71, spd: 120, exp: 438, gold: 268, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
 
   // 9) 비어 케이브 : 맥주 냄새가 나는 동굴 통로 01~03 (beer_cave_1 ~ 3) (Lv.16~18)
   //    - 바이킹 세트 장비(5%)
-  m_bc1_1: { lv: 16, hp: 1765, atk: 188, def: 82, spd: 110, exp: 480, gold: 300, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc1_2: { lv: 16, hp: 1690, atk: 192, def: 80, spd: 106, exp: 490, gold: 310, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc1_3: { lv: 16, hp: 2015, atk: 186, def: 90, spd: 100, exp: 500, gold: 315, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc1_1: { lv: 16, hp: 1765, atk: 188, def: 82, spd: 110, exp: 494, gold: 300, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc1_2: { lv: 16, hp: 1690, atk: 192, def: 80, spd: 106, exp: 505, gold: 310, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc1_3: { lv: 16, hp: 2015, atk: 186, def: 90, spd: 100, exp: 515, gold: 315, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
 
-  m_bc2_1: { lv: 17, hp: 2050, atk: 205, def: 90, spd: 120, exp: 540, gold: 340, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc2_2: { lv: 17, hp: 1945, atk: 209, def: 87, spd: 105, exp: 550, gold: 350, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc2_3: { lv: 17, hp: 2270, atk: 200, def: 98, spd: 102, exp: 560, gold: 355, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc2_1: { lv: 17, hp: 2050, atk: 205, def: 90, spd: 120, exp: 556, gold: 340, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc2_2: { lv: 17, hp: 1945, atk: 209, def: 87, spd: 105, exp: 566, gold: 350, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc2_3: { lv: 17, hp: 2270, atk: 200, def: 98, spd: 102, exp: 577, gold: 355, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
 
-  m_bc3_1: { lv: 18, hp: 2230, atk: 219, def: 96, spd: 112, exp: 600, gold: 380, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc3_2: { lv: 18, hp: 2125, atk: 223, def: 93, spd: 108, exp: 610, gold: 390, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc3_3: { lv: 18, hp: 2485, atk: 232, def: 102, spd: 122, exp: 625, gold: 400, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc3_4: { lv: 18, hp: 2195, atk: 228, def: 96, spd: 108, exp: 620, gold: 395, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc3_1: { lv: 18, hp: 2230, atk: 219, def: 96, spd: 112, exp: 618, gold: 380, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc3_2: { lv: 18, hp: 2125, atk: 223, def: 93, spd: 108, exp: 628, gold: 390, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc3_3: { lv: 18, hp: 2485, atk: 232, def: 102, spd: 122, exp: 644, gold: 400, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  m_bc3_4: { lv: 18, hp: 2195, atk: 228, def: 96, spd: 108, exp: 639, gold: 395, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
 
   // 10) 에리크의 방 (erik_room) — 보스 붉은 바이킹 전사 에리크 (Lv.19, 보스 체력 유지)
-  boss_erik: { lv: 19, hp: 34200, atk: 315, def: 175, spd: 122, exp: 1800, gold: 1600, drop: 'potion_elixir', bonusDrops: [{ item: 'erik_red_leather_armor', chance: 0.10 }, { item: 'erik_red_beard', chance: 0.30 }] },
+  boss_erik: { lv: 19, hp: 34200, atk: 315, def: 175, spd: 122, exp: 1854, gold: 1600, drop: 'potion_elixir', bonusDrops: [{ item: 'erik_red_leather_armor', chance: 0.10 }, { item: 'erik_red_beard', chance: 0.30 }] },
 
   // 11) 해적들의 길목 01~02 (pirate_path_1 ~ 2) (Lv.19~21)
   //     - 수상한 암석(15%)
-  m_pp1_1: { lv: 19, hp: 2570, atk: 234, def: 105, spd: 120, exp: 680, gold: 430, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp1_2: { lv: 19, hp: 2495, atk: 238, def: 102, spd: 106, exp: 695, gold: 440, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp1_3: { lv: 20, hp: 2950, atk: 253, def: 115, spd: 104, exp: 730, gold: 465, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp1_4: { lv: 20, hp: 2720, atk: 246, def: 108, spd: 112, exp: 720, gold: 460, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  m_pp1_1: { lv: 19, hp: 2570, atk: 234, def: 105, spd: 120, exp: 700, gold: 430, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  m_pp1_2: { lv: 19, hp: 2495, atk: 238, def: 102, spd: 106, exp: 716, gold: 440, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  m_pp1_3: { lv: 20, hp: 2950, atk: 253, def: 115, spd: 104, exp: 752, gold: 465, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  m_pp1_4: { lv: 20, hp: 2720, atk: 246, def: 108, spd: 112, exp: 742, gold: 460, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
 
-  m_pp2_1: { lv: 20, hp: 2760, atk: 248, def: 108, spd: 122, exp: 735, gold: 465, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp2_2: { lv: 21, hp: 2990, atk: 262, def: 115, spd: 108, exp: 780, gold: 495, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp2_3: { lv: 21, hp: 3250, atk: 271, def: 121, spd: 106, exp: 795, gold: 510, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp2_4: { lv: 21, hp: 3060, atk: 260, def: 116, spd: 114, exp: 785, gold: 500, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  m_pp2_1: { lv: 20, hp: 2760, atk: 248, def: 108, spd: 122, exp: 757, gold: 465, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  m_pp2_2: { lv: 21, hp: 2990, atk: 262, def: 115, spd: 108, exp: 803, gold: 495, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  m_pp2_3: { lv: 21, hp: 3250, atk: 271, def: 121, spd: 106, exp: 819, gold: 510, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  m_pp2_4: { lv: 21, hp: 3060, atk: 260, def: 116, spd: 114, exp: 809, gold: 500, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
 
   // 12) 해적의 대형 선박 내부 01~02 (pirate_ship_1 ~ 2) (Lv.22~24)
   //     - 해적 세트 장비(10%), 해적 잡동사니(10%), 메인 17장 집무실 열쇠(15%, 천장 없음)
-  m_ps1_1: { lv: 22, hp: 3565, atk: 279, def: 128, spd: 116, exp: 860,  gold: 550, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps1_2: { lv: 22, hp: 3400, atk: 283, def: 125, spd: 112, exp: 875,  gold: 560, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps1_3: { lv: 23, hp: 4010, atk: 295, def: 138, spd: 106, exp: 930,  gold: 600, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps1_4: { lv: 23, hp: 3765, atk: 299, def: 131, spd: 124, exp: 945,  gold: 610, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  m_ps1_1: { lv: 22, hp: 3565, atk: 279, def: 128, spd: 116, exp: 886,  gold: 550, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  m_ps1_2: { lv: 22, hp: 3400, atk: 283, def: 125, spd: 112, exp: 901,  gold: 560, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  m_ps1_3: { lv: 23, hp: 4010, atk: 295, def: 138, spd: 106, exp: 958,  gold: 600, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  m_ps1_4: { lv: 23, hp: 3765, atk: 299, def: 131, spd: 124, exp: 973,  gold: 610, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
 
-  m_ps2_1: { lv: 23, hp: 3805, atk: 294, def: 134, spd: 118, exp: 935,  gold: 605, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps2_2: { lv: 24, hp: 4010, atk: 308, def: 138, spd: 114, exp: 990,  gold: 645, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps2_3: { lv: 24, hp: 4415, atk: 318, def: 147, spd: 108, exp: 1010, gold: 660, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps2_4: { lv: 24, hp: 4130, atk: 314, def: 141, spd: 126, exp: 1020, gold: 670, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  m_ps2_1: { lv: 23, hp: 3805, atk: 294, def: 134, spd: 118, exp: 963,  gold: 605, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  m_ps2_2: { lv: 24, hp: 4010, atk: 308, def: 138, spd: 114, exp: 1020,  gold: 645, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  m_ps2_3: { lv: 24, hp: 4415, atk: 318, def: 147, spd: 108, exp: 1040, gold: 660, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  m_ps2_4: { lv: 24, hp: 4130, atk: 314, def: 141, spd: 126, exp: 1051, gold: 670, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
 
   // 13) vs 해적 여왕 (vs_pirate_queen) — 최종 보스 『해왕』 세라피리아 더 파이럿 (Lv.27, 보스 체력 유지)
-  boss_seraphiria: { lv: 27, hp: 83600, atk: 495, def: 245, spd: 132, exp: 3500, gold: 3200, drop: 'potion_elixir', bonusDrops: [{ item: 'sea_king_sword', chance: 0.10 }, { item: 'seraphiria_emblem', chance: 0.30 }] }
+  boss_seraphiria: { lv: 27, hp: 83600, atk: 495, def: 245, spd: 132, exp: 3605, gold: 3200, drop: 'potion_elixir', bonusDrops: [{ item: 'sea_king_sword', chance: 0.10 }, { item: 'seraphiria_emblem', chance: 0.30 }] }
 };
 
 // 몬스터 스폰 객체에 MONSTER_STAT_TABLE의 스탯(체력·공격력·방어력·드랍률)을 결합하는 헬퍼 함수
