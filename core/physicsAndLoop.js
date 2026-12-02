@@ -132,13 +132,25 @@ function getZoneSolidColliders(z) {
     }
   }
 
+  // 살아있는 초대형 보스 AGG-D0 본체 및 양팔은 통과 불가 충돌체로 등록
+  if (zid === 'technoria_control_room' && typeof state !== 'undefined' && Array.isArray(state.monsters)) {
+    for (const m of state.monsters) {
+      if (m.zone !== zid || !m.alive) continue;
+      if (m.kind === 'boss_agg_d0') {
+        colliders.push({ x: m.x - 135, y: m.y - 110, w: 270, h: 215, kind: 'agg_d0_body' });
+      } else if (m.bossPartOf === 'boss_agg_d0') {
+        colliders.push({ x: m.x - 56, y: m.y - 52, w: 112, h: 104, kind: 'agg_d0_body' });
+      }
+    }
+  }
+
   return colliders;
 }
 
 function getEffectiveColliderRect(ob) {
   // 벽·바다·실내벽·거대 녹광석 결정 등 경계/고정 충돌체는 원본 좌표 그대로 유지하고,
   // 나무·기둥·텐트·결정·포드 등 소품 오브젝트는 투명 여백에 걸리지 않도록 바닥 발밑 기준으로 충돌 박스 축소
-  const isBoundary = ob.kind === 'env_wall' || ob.kind === 'indoor_wall' || ob.kind === 'deep_water' || ob.kind === 'deep_water_and_flowerbed' || ob.kind === 'verdant_monolith';
+  const isBoundary = ob.kind === 'env_wall' || ob.kind === 'indoor_wall' || ob.kind === 'deep_water' || ob.kind === 'deep_water_and_flowerbed' || ob.kind === 'verdant_monolith' || ob.kind === 'agg_d0_body';
   if (isBoundary) return ob;
   const ix = Math.min(10, Math.floor(ob.w * 0.18));
   const it = Math.min(16, Math.floor(ob.h * 0.28));

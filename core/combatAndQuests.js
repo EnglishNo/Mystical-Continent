@@ -264,8 +264,11 @@ function isPortalUnlocked(portal) {
 
 function getZoneLockReason(targetZoneId, portal = null) {
   if (portal && portal.lockWhileBossAlive) {
-    const aliveBoss = state.monsters.some(m => m.zone === state.zoneId && m.isBoss && m.alive);
-    if (aliveBoss) return '보스 처치 후 개방';
+    const bypassed = portal.bypassBossLockAfterQuestId && getQuestState(portal.bypassBossLockAfterQuestId).status === 'completed';
+    if (!bypassed) {
+      const aliveBoss = state.monsters.some(m => m.zone === state.zoneId && m.isBoss && m.alive);
+      if (aliveBoss) return '보스 처치 후 개방';
+    }
   }
   const rule = ZONE_ENTRY_CONDITIONS[targetZoneId];
   const questId = (portal && portal.unlockQuestId) || (rule && rule.questId);

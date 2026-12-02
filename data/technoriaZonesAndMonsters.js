@@ -625,7 +625,7 @@ function getTechnoriaZonesMap() {
       npcs: [],
       chests: [],
       portals: [
-        { x: 675, y: 825, r: 38, target: 'technoria_golem_hub', sx: 750, sy: 185, label: '⬇️ 골렘 제조실 중앙', lockWhileBossAlive: true }
+        { x: 675, y: 825, r: 38, target: 'technoria_golem_hub', sx: 750, sy: 185, label: '⬇️ 골렘 제조실 중앙', lockWhileBossAlive: true, bypassBossLockAfterQuestId: 'technoria_11' }
       ]
     }
   };
