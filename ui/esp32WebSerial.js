@@ -467,6 +467,7 @@
   function openQuickMenu() {
     const el = ensureQuickMenuEl();
     quickMenuOpen = true;
+    if (typeof state !== 'undefined' && state) state.isEsp32QuickMenuOpen = true;
     el.classList.remove('hidden');
     el.classList.add('flex');
     setVirtualCursorVisible(true);
@@ -477,6 +478,7 @@
   function closeQuickMenu() {
     const el = document.getElementById('esp32QuickMenuOverlay');
     quickMenuOpen = false;
+    if (typeof state !== 'undefined' && state) state.isEsp32QuickMenuOpen = false;
     if (el) {
       el.classList.add('hidden');
       el.classList.remove('flex');

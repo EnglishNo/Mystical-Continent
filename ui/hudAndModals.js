@@ -388,12 +388,6 @@ function renderQuestUI() {
   const compCountEl = document.getElementById('completedQuestCountBadge');
   if (compCountEl) compCountEl.textContent = completedQuests.length;
 
-  const compSumEl = document.getElementById('completedRewardSummary');
-  if (compSumEl) {
-    const sumExp = completedQuests.reduce((s, qItem) => s + qItem.rewardExp, 0);
-    const sumGold = completedQuests.reduce((s, qItem) => s + qItem.rewardGold, 0);
-    compSumEl.textContent = `누적 보상 (${completedQuests.length}개): +${sumExp} EXP / +${sumGold}G`;
-  }
 
   // 카테고리별 개수 라벨 갱신 및 하이라이트 (메인 / 미스틱 에리어 / 서브 / 일일 / 전체)
   const visibleQuestsPool = QUESTS.filter(q => q.category !== 'daily' || (typeof isDailyQuestAvailableToday !== 'function' || isDailyQuestAvailableToday(q)));
@@ -444,7 +438,7 @@ function renderQuestUI() {
       const banner = document.createElement('div');
       banner.className = 'p-2.5 rounded-xl bg-amber-950/35 border border-amber-500/40 text-[11px] text-amber-200 font-semibold flex flex-wrap items-center justify-between gap-2';
       const kstDate = typeof getCurrentKstDateString === 'function' ? getCurrentKstDateString() : '';
-      banner.innerHTML = `<span>☀️ 일일 퀘스트는 테크노리아 12장 완료 후 해금되며, 매일 한국 표준시(KST) 00:00 정각에 12종 중 4종이 랜덤 배정·초기화됩니다.</span><span class="font-mono text-amber-300">KST ${kstDate}</span>`;
+      banner.innerHTML = `<span>☀️ 일일 퀘스트는 매일 한국 표준시(KST) 00:00 정각에 12종 중 4종이 랜덤 배정·초기화됩니다.</span><span class="font-mono text-amber-300">KST ${kstDate}</span>`;
       listContainer.appendChild(banner);
     }
 
@@ -528,6 +522,29 @@ function renderQuestUI() {
       if (isCompleted && item.cutsceneId) replayIds.push({ id: item.cutsceneId, label: '🎬 컷씬 다시보기' });
       if (isCompleted && item.endCutsceneId) replayIds.push({ id: item.endCutsceneId, label: '🎬 엔딩 컷씬 다시보기' });
 
+      const rewardParts = [`EXP +${item.rewardExp}`, `골드 +${item.rewardGold}G`];
+      if (Array.isArray(item.rewardItems) && item.rewardItems.length > 0) {
+        item.rewardItems.forEach(ri => {
+          const itName = (typeof ITEMS !== 'undefined' && ITEMS[ri.id]?.name) ? ITEMS[ri.id].name : ri.id;
+          rewardParts.push(`${itName} ×${ri.count || 1}`);
+        });
+      }
+      const seenRewardTitles = new Set();
+      if (typeof TITLE_UNLOCK_RULES !== 'undefined' && Array.isArray(TITLE_UNLOCK_RULES)) {
+        TITLE_UNLOCK_RULES.forEach(rule => {
+          if (rule.questId === item.id && !seenRewardTitles.has(rule.titleId)) {
+            seenRewardTitles.add(rule.titleId);
+            const tName = (typeof ITEMS !== 'undefined' && ITEMS[rule.titleId]?.name) ? ITEMS[rule.titleId].name : rule.titleId;
+            rewardParts.push(`칭호 [${tName}]`);
+          }
+        });
+      }
+      if (item.id === 'technoria_12' && !seenRewardTitles.has('title_technoria_archaeologist')) {
+        const tName = (typeof ITEMS !== 'undefined' && ITEMS['title_technoria_archaeologist']?.name) ? ITEMS['title_technoria_archaeologist'].name : '테크노리아 수습 고고학자';
+        rewardParts.push(`칭호 [${tName}]`);
+      }
+      const rewardSummaryText = `보상: ${rewardParts.join(' / ')}`;
+
       card.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
@@ -535,7 +552,7 @@ function renderQuestUI() {
             ${statusBadgeHtml}
             <span class="text-xs sm:text-sm font-extrabold text-white">${item.title}</span>
           </div>
-          <span class="text-xs font-mono font-bold text-amber-300">보상: EXP +${item.rewardExp} / 골드 +${item.rewardGold}G</span>
+          <span class="text-xs font-mono font-bold text-amber-300">${rewardSummaryText}</span>
         </div>
         <p class="text-xs text-slate-200 leading-relaxed">${item.story}</p>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[11px]">

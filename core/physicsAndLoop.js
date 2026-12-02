@@ -795,7 +795,7 @@ function stepSeraphiriaBossAI(m, p, worldDt) {
 // 메인 시뮬레이션 루프
 // ============================================================================
 function stepSimulation(rawDt) {
-  if (!isGameViewVisible() || state.gameOver || state.isTalkingToNpc || state.isModalOpen) return;
+  if (!isGameViewVisible() || state.gameOver || state.isTalkingToNpc || state.isModalOpen || state.isEsp32QuickMenuOpen) return;
 
   if (state.hitStopTimer > 0) {
     state.hitStopTimer = Math.max(0, state.hitStopTimer - rawDt);

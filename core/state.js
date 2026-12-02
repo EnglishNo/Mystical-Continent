@@ -75,6 +75,7 @@ const state = {
   monsters: createInitialMonsters(),
   isTalkingToNpc: false,
   isModalOpen: false,
+  isEsp32QuickMenuOpen: false,
   lastSavedAt: '초기 상태',
   charSlots: [],
   activeSlotIdx: 0,
