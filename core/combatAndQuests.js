@@ -1344,6 +1344,10 @@ function onMonsterDefeated(m) {
     else if (q.targetType === 'golem_kill' && (m.kind === 'agg_d1' || m.kind === 'agg_d2' || m.kind === 'agg_d3')) matched = true;
     else if (q.targetType === 'abomination_kill' && m.kind === 'boss_abomination') matched = true;
     else if (q.targetType === 'aggd0_kill' && m.kind === 'boss_agg_d0') matched = true;
+    else if (q.targetType === 'hemodrone_kill' && m.kind === 'boss_hemodrone') matched = true;
+    else if (q.targetType === 'verdant_zone_kill' && state.zoneId && state.zoneId.startsWith('technoria_verdant_')) matched = true;
+    else if (q.targetType === 'golem_heavy_kill' && (m.kind === 'agg_d2' || m.kind === 'agg_d3')) matched = true;
+    else if (q.targetType === 'technoria_any_kill' && state.zoneId && state.zoneId.startsWith('technoria_') && !m.noReward) matched = true;
     else if (q.targetType === 'collect_unknown_tablet' && m.kind === 'mech_slime') {
       if (!state.player.inventory.some(i => i.id === 'unknown_tablet' && i.count > 0) && Math.random() < 0.10) {
         addItemToInventory('unknown_tablet', 1);

@@ -439,7 +439,7 @@ function renderQuestUI() {
       const banner = document.createElement('div');
       banner.className = 'p-2.5 rounded-xl bg-amber-950/35 border border-amber-500/40 text-[11px] text-amber-200 font-semibold flex flex-wrap items-center justify-between gap-2';
       const kstDate = typeof getCurrentKstDateString === 'function' ? getCurrentKstDateString() : '';
-      banner.innerHTML = `<span>☀️ 일일 퀘스트는 매일 한국 표준시(KST) 00:00 정각에 12종 중 4종이 랜덤 배정·초기화됩니다.</span><span class="font-mono text-amber-300">KST ${kstDate}</span>`;
+      banner.innerHTML = `<span>☀️ 일일 퀘스트는 매일 한국 표준시(KST) 00:00 정각에 20종 중 4종이 랜덤 배정·초기화됩니다.</span><span class="font-mono text-amber-300">KST ${kstDate}</span>`;
       listContainer.appendChild(banner);
     }
 
