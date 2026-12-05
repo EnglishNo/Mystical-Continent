@@ -885,10 +885,28 @@ function stepAggD0BossAI(m, p, worldDt) {
       addLog('⚡ [AGG-D0 집속 레이저 조준!] 오른팔 포구에서 3초 후 거대 레이저와 보조 레이저를 발사합니다!');
     } else if (pick === 'bombs') {
       const hazards = ensureGroundHazards();
+      const bnd = _tbBounds();
+      const livingArms = state.monsters.filter(a => a.zone === state.zoneId && a.alive && a.bossPartOf === 'boss_agg_d0');
+      const placedBombs = [];
       for (let i = 0; i < 5; i++) {
+        let bx = 180 + Math.random() * (bnd.w - 360);
+        let by = Math.max(430, m.y + 220) + Math.random() * Math.max(120, bnd.h - Math.max(430, m.y + 220) - 90);
+        for (let tries = 0; tries < 25; tries++) {
+          const cx = 140 + Math.random() * (bnd.w - 280);
+          const cy = Math.max(430, m.y + 220) + Math.random() * Math.max(120, bnd.h - Math.max(430, m.y + 220) - 90);
+          const farFromBoss = Math.hypot(cx - m.x, cy - m.y) >= 260;
+          const farFromArms = livingArms.every(a => Math.hypot(cx - a.x, cy - a.y) >= 165);
+          const farFromOthers = placedBombs.every(pb => Math.hypot(cx - pb.x, cy - pb.y) >= 75);
+          if (farFromBoss && farFromArms && farFromOthers) {
+            bx = cx;
+            by = cy;
+            break;
+          }
+        }
+        placedBombs.push({ x: bx, y: by });
         hazards.push({
           kind: 'time_bomb', phase: 'active', zone: state.zoneId,
-          x: 130 + Math.random() * (_tbBounds().w - 260), y: 240 + Math.random() * (_tbBounds().h - 320),
+          x: bx, y: by,
           vx: 0, vy: 0, r: 18, explodeR: 85,
           timer: 7.5 + Math.random() * 4.5
         });

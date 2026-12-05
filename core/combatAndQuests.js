@@ -41,7 +41,7 @@ function openNpcDialogPages(speakerTitle, linesInput, options = {}) {
 
   const pages = rawLines.map(line => formatGenderDialog(line));
   if (options.rewardSuffix && pages.length > 0) {
-    pages[pages.length - 1] = `${pages[pages.length - 1]} ${options.rewardSuffix}`;
+    pages[pages.length - 1] = `${pages[pages.length - 1]}\n\n${options.rewardSuffix}`;
   }
 
   state.isTalkingToNpc = true;
@@ -1186,11 +1186,33 @@ function completeQuestById(qId, npcName = '', npcObj = null) {
   const completeLines = Array.isArray(q.completeDialogLines) && q.completeDialogLines.length > 0
     ? q.completeDialogLines
     : q.completeDialog;
+  const rewardDialogParts = [`경험치 +${q.rewardExp}`, `골드 +${q.rewardGold}G`];
+  if (Array.isArray(q.rewardItems) && q.rewardItems.length > 0) {
+    q.rewardItems.forEach(ri => {
+      const itName = (typeof ITEMS !== 'undefined' && ITEMS[ri.id]?.name) ? ITEMS[ri.id].name : ri.id;
+      rewardDialogParts.push(`${itName} ×${ri.count || 1}`);
+    });
+  }
+  const seenDlgTitles = new Set();
+  if (typeof TITLE_UNLOCK_RULES !== 'undefined' && Array.isArray(TITLE_UNLOCK_RULES)) {
+    TITLE_UNLOCK_RULES.forEach(rule => {
+      if (rule.questId === q.id && !seenDlgTitles.has(rule.titleId)) {
+        seenDlgTitles.add(rule.titleId);
+        const tName = (typeof ITEMS !== 'undefined' && ITEMS[rule.titleId]?.name) ? ITEMS[rule.titleId].name : rule.titleId;
+        rewardDialogParts.push(`칭호 [${tName}]`);
+      }
+    });
+  }
+  if (q.id === 'technoria_12' && !seenDlgTitles.has('title_technoria_archaeologist')) {
+    const tName = (typeof ITEMS !== 'undefined' && ITEMS['title_technoria_archaeologist']?.name) ? ITEMS['title_technoria_archaeologist'].name : '테크노리아 수습 고고학자';
+    rewardDialogParts.push(`칭호 [${tName}]`);
+  }
+
   openNpcDialogPages(`🎁 ${npcName || q.giver} — 퀘스트 클리어!`, completeLines, {
     canSail: canNpcOfferSailing(npcObj) || q.id === 'main_7',
     npcId: npcObj ? npcObj.id : q.turnInNpcId,
     npcName: npcName || q.giver,
-    rewardSuffix: `(보상 지급: 경험치 +${q.rewardExp} / 골드 +${q.rewardGold}G)`
+    rewardSuffix: `🎁 [획득 보상] ${rewardDialogParts.join(' / ')}`
   });
 
   addLog(`🎊 [퀘스트 완료!] "${q.title}" 클리어! 경험치 +${q.rewardExp}, 골드 +${q.rewardGold}G 획득!`);
