@@ -1,7 +1,7 @@
 // ============================================================================
 // [data/monsters.js] 신비의 대륙 v2.1 — 전 구역 몬스터 월드 스폰 배치 DB
-//  - 몬스터의 원형 스탯·외형·패턴·드랍은 [data/monsterStats.js]의 MONSTER_TEMPLATES와
-//    [data/technoriaZonesAndMonsters.js]의 TECHNORIA_MONSTER_TEMPLATES에서 관리합니다.
+//  - 모든 몬스터(1부·2부·테크노리아)의 원형 스탯·외형·패턴·드랍은
+//    [data/monsterStats.js]의 MONSTER_TEMPLATES에서 통합 관리합니다.
 //  - 이 파일은 각 구역별 스폰 위치(zone, x, y, animPhase), 템플릿 ID(template),
 //    그리고 개체별 예외 오버라이드만 간결하게 관리합니다.
 // ============================================================================
@@ -114,12 +114,114 @@ function createInitialMonsters() {
     { id: 'm_ps2_4', template: 'elite_pirate_royalguard', zone: 'pirate_ship_2', x: 690, y: 295, animPhase: 4.4, lv: 24, hp: 4130, atk: 254, def: 141, spd: 126, exp: 1051, gold: 670 },
 
     // [vs_pirate_queen]
-    { id: 'boss_seraphiria', template: 'boss_seraphiria', zone: 'vs_pirate_queen', x: 540, y: 300, animPhase: 0 }
-  ];
+    { id: 'boss_seraphiria', template: 'boss_seraphiria', zone: 'vs_pirate_queen', x: 540, y: 300, animPhase: 0 },
 
-  if (typeof getTechnoriaMonsterSpawns === 'function') {
-    rawSpawns.push(...getTechnoriaMonsterSpawns());
-  }
+    // =========================================================================
+    // [3부 테크노리아 몬스터 스폰 배치] (Lv.20 ~ Lv.35)
+    // =========================================================================
+    // [technoria_ruins_road]
+    { id: 'm_tr_1', template: 'mech_slime_lv20', zone: 'technoria_ruins_road', x: 460, y: 280, animPhase: 0.2 },
+    { id: 'm_tr_5', template: 'mech_slime_lv20', zone: 'technoria_ruins_road', x: 780, y: 360, animPhase: 0.9, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+    { id: 'm_tr_2', template: 'mech_slime_lv21', zone: 'technoria_ruins_road', x: 1120, y: 245, animPhase: 1.5, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+    { id: 'm_tr_6', template: 'mech_slime_lv21', zone: 'technoria_ruins_road', x: 1460, y: 365, animPhase: 2.1 },
+    { id: 'm_tr_3', template: 'mech_slime_lv21', zone: 'technoria_ruins_road', x: 1800, y: 255, animPhase: 2.8 },
+    { id: 'm_tr_7', template: 'mech_slime_lv22', zone: 'technoria_ruins_road', x: 2140, y: 350, animPhase: 3.4 },
+    { id: 'm_tr_4', template: 'mech_slime_lv22', zone: 'technoria_ruins_road', x: 2420, y: 250, animPhase: 4 },
+    { id: 'm_tr_8', template: 'mech_slime_lv22', zone: 'technoria_ruins_road', x: 2600, y: 370, animPhase: 4.7, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+
+    // [technoria_ruins_center]
+    { id: 'm_tc_1', template: 'mech_slime_lv22', zone: 'technoria_ruins_center', x: 260, y: 170, animPhase: 0.4, r: 22, pattern: 'melee', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+    { id: 'm_tc_5', template: 'mech_slime_lv22', zone: 'technoria_ruins_center', x: 260, y: 740, animPhase: 1, r: 22, pattern: 'melee' },
+    { id: 'm_tc_2', template: 'mech_mosquito_lv23', zone: 'technoria_ruins_center', x: 675, y: 155, animPhase: 1.7 },
+    { id: 'm_tc_3', template: 'mech_mosquito_lv23', zone: 'technoria_ruins_center', x: 675, y: 745, animPhase: 2.4, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tc_6', template: 'mech_mosquito_lv23', zone: 'technoria_ruins_center', x: 960, y: 155, animPhase: 3.1 },
+    { id: 'm_tc_4', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_center', x: 960, y: 745, animPhase: 3.8 },
+    { id: 'm_tc_7', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_center', x: 350, y: 455, animPhase: 4.5 },
+
+    // [technoria_ruins_room_1]
+    { id: 'm_tr1_1', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 240, y: 540, animPhase: 0.4, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tr1_2', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 660, y: 540, animPhase: 1.4, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
+    { id: 'm_tr1_3', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 450, y: 430, animPhase: 2.4 },
+    { id: 'm_tr1_4', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 260, y: 220, animPhase: 3.4, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tr1_5', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 640, y: 220, animPhase: 4.3, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
+
+    // [technoria_ruins_room_2]
+    { id: 'm_tr2_1', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 340, y: 220, animPhase: 0.5 },
+    { id: 'm_tr2_4', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 380, y: 510, animPhase: 1.3 },
+    { id: 'm_tr2_2', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 690, y: 240, animPhase: 2.1, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tr2_5', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 710, y: 510, animPhase: 2.9, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tr2_3', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 1020, y: 290, animPhase: 3.7, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
+    { id: 'm_tr2_6', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 1120, y: 520, animPhase: 4.5, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
+
+    // [technoria_ruins_room_3]
+    { id: 'boss_hemodrone', template: 'boss_hemodrone', zone: 'technoria_ruins_room_3', x: 450, y: 620, animPhase: 0 },
+
+    // [technoria_ore_vault_1]
+    { id: 'm_ov1_1', template: 'verdant_zombie_lv26', zone: 'technoria_ore_vault_1', x: 300, y: 1480, animPhase: 0.3, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+    { id: 'm_ov1_5', template: 'verdant_zombie_lv26', zone: 'technoria_ore_vault_1', x: 560, y: 1290, animPhase: 0.9 },
+    { id: 'm_ov1_2', template: 'verdant_zombie_lv26', zone: 'technoria_ore_vault_1', x: 290, y: 1100, animPhase: 1.5 },
+    { id: 'm_ov1_6', template: 'verdant_zombie_lv26', zone: 'technoria_ore_vault_1', x: 460, y: 920, animPhase: 2.1, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
+    { id: 'm_ov1_3', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_1', x: 320, y: 740, animPhase: 2.8, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
+    { id: 'm_ov1_7', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_1', x: 610, y: 580, animPhase: 3.4 },
+    { id: 'm_ov1_4', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_1', x: 420, y: 390, animPhase: 4 },
+    { id: 'm_ov1_8', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_1', x: 640, y: 240, animPhase: 4.6, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+
+    // [technoria_ore_vault_2]
+    { id: 'm_ov2_1', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_2', x: 340, y: 380, animPhase: 0.4, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov2_4', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_2', x: 640, y: 460, animPhase: 1, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
+    { id: 'm_ov2_5', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_2', x: 320, y: 680, animPhase: 1.6 },
+    { id: 'm_ov2_2', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 590, y: 840, animPhase: 2.2 },
+    { id: 'm_ov2_6', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 480, y: 1030, animPhase: 2.8, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov2_3', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 330, y: 1240, animPhase: 3.5, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+    { id: 'm_ov2_7', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 620, y: 1380, animPhase: 4.1 },
+    { id: 'm_ov2_8', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 580, y: 1580, animPhase: 4.7, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+
+    // [technoria_ore_vault_3]
+    { id: 'm_ov3_1', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_3', x: 450, y: 240, animPhase: 0.4, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov3_5', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_3', x: 610, y: 450, animPhase: 1 },
+    { id: 'm_ov3_6', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_3', x: 340, y: 660, animPhase: 1.6, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+    { id: 'm_ov3_2', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 310, y: 900, animPhase: 2.2 },
+    { id: 'm_ov3_3', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 360, y: 1140, animPhase: 2.9, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+    { id: 'm_ov3_7', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 620, y: 1280, animPhase: 3.5, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov3_4', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 440, y: 1470, animPhase: 4.1, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov3_8', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 610, y: 1620, animPhase: 4.7 },
+
+    // [technoria_device_corridor]
+    { id: 'boss_abomination', template: 'boss_abomination', zone: 'technoria_device_corridor', x: 1120, y: 400, animPhase: 0 },
+
+    // [technoria_golem_room_1]
+    { id: 'm_gr1_1', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 560, y: 1480, animPhase: 0.4 },
+    { id: 'm_gr1_4', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 260, y: 1280, animPhase: 1.1 },
+    { id: 'm_gr1_2', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 620, y: 1060, animPhase: 1.8, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr1_5', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 280, y: 840, animPhase: 2.5, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr1_6', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 620, y: 660, animPhase: 3.2, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr1_3', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 290, y: 440, animPhase: 3.9, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr1_7', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 620, y: 340, animPhase: 4.5 },
+
+    // [technoria_golem_room_2]
+    { id: 'm_gr2_1', template: 'agg_d1', zone: 'technoria_golem_room_2', x: 560, y: 340, animPhase: 0.4, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr2_5', template: 'agg_d1', zone: 'technoria_golem_room_2', x: 270, y: 520, animPhase: 1 },
+    { id: 'm_gr2_6', template: 'agg_d1', zone: 'technoria_golem_room_2', x: 620, y: 700, animPhase: 1.6, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr2_2', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 290, y: 890, animPhase: 2.2 },
+    { id: 'm_gr2_3', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 610, y: 1060, animPhase: 2.8, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr2_7', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 280, y: 1240, animPhase: 3.4, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr2_4', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 620, y: 1410, animPhase: 4, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr2_8', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 270, y: 1580, animPhase: 4.6 },
+
+    // [technoria_golem_room_3]
+    { id: 'm_gr3_1', template: 'agg_d2', zone: 'technoria_golem_room_3', x: 400, y: 240, animPhase: 0.5 },
+    { id: 'm_gr3_5', template: 'agg_d2', zone: 'technoria_golem_room_3', x: 420, y: 490, animPhase: 1.3, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr3_2', template: 'agg_d3', zone: 'technoria_golem_room_3', x: 740, y: 215, animPhase: 2.1 },
+    { id: 'm_gr3_3', template: 'agg_d3', zone: 'technoria_golem_room_3', x: 740, y: 495, animPhase: 2.9, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr3_4', template: 'agg_d3', zone: 'technoria_golem_room_3', x: 1060, y: 250, animPhase: 3.7, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
+    { id: 'm_gr3_6', template: 'agg_d3', zone: 'technoria_golem_room_3', x: 1080, y: 480, animPhase: 4.5 },
+
+    // [technoria_control_room]
+    { id: 'boss_agg_d0', template: 'boss_agg_d0', zone: 'technoria_control_room', x: 675, y: 230, animPhase: 0 },
+    { id: 'boss_agg_d0_left_arm', template: 'boss_agg_d0_arm', zone: 'technoria_control_room', x: 375, y: 300, animPhase: 0.4 },
+    { id: 'boss_agg_d0_right_arm', template: 'boss_agg_d0_arm', zone: 'technoria_control_room', x: 975, y: 300, animPhase: 1.2, name: 'AGG-D0의 오른팔', kind: 'boss_agg_d0_arm_right', armSide: 'right' }
+  
+  ];
   const statApplier = typeof applyMonsterStatConfig === 'function' ? applyMonsterStatConfig : (x => x);
   return rawSpawns.map(sp => statApplier({
     ...sp,

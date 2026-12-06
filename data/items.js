@@ -605,7 +605,28 @@ const ITEMS = {
     crit: 0.05,
     elementBonusDmg: { steel: 0.05, poison: 0.05 },
     desc: '최대 체력 +200, 공격력 +20, 방어력 +14, 이동속도 +12, 치명타율 +5%, 강·독 속성 추가 데미지 +5% (테크노리아 퀘스트 클리어 기념 칭호)'
-  }
+  },
+
+  // =========================================================================
+  // [v2.1 테크노리아 & 오션블루 서브 퀘스트 전용 아이템]
+  // =========================================================================
+  unknown_tablet: { id: 'unknown_tablet', name: '정체불명의 석판', type: 'quest', invCategory: 'important', desc: '얇고 가벼운 고대 금속 재질의 네모난 석판. 유적지 입구 출입 장치의 홈과 규격이 일치한다.' },
+  ruins_tablet_1: { id: 'ruins_tablet_1', name: '유적지 석판 1', type: 'quest', invCategory: 'important', desc: '고대의 장치 AGG-A에서 발급된 인증키 석판.' },
+  ruins_tablet_2: { id: 'ruins_tablet_2', name: '유적지 석판 2', type: 'quest', invCategory: 'important', desc: '고대의 장치 AGG-B에서 발급된 인증키 석판.' },
+  ruins_tablet_3: { id: 'ruins_tablet_3', name: '유적지 석판 3', type: 'quest', invCategory: 'important', desc: '고대의 장치 AGG-C에서 발급된 인증키 석판.' },
+  verdant_tablet_1: { id: 'verdant_tablet_1', name: '녹광석 석판 1', type: 'quest', invCategory: 'important', desc: '녹광석 보관실 01에서 발견된 녹빛 고대 석판.' },
+  verdant_tablet_2: { id: 'verdant_tablet_2', name: '녹광석 석판 2', type: 'quest', invCategory: 'important', desc: '파손 직전의 AGG-D가 배출한 녹빛 고대 석판.' },
+  verdant_tablet_3: { id: 'verdant_tablet_3', name: '녹광석 석판 3', type: 'quest', invCategory: 'important', desc: '녹광석 보관실 03에서 발견된 녹빛 고대 석판.' },
+  golem_tablet_1: { id: 'golem_tablet_1', name: '골렘 제조실 석판 1', type: 'quest', invCategory: 'important', desc: '고대의 장치 AGG-E의 보안 미로 인증을 통과해 획득한 권한 카드.' },
+  golem_tablet_2: { id: 'golem_tablet_2', name: '골렘 제조실 석판 2', type: 'quest', invCategory: 'important', desc: '고대의 장치 AGG-F의 의뢰를 완수하고 발급받은 제어용 보안 카드.' },
+  golem_tablet_3: { id: 'golem_tablet_3', name: '골렘 제조실 석판 3', type: 'quest', invCategory: 'important', desc: '골렘 제조실 03의 AGG-D 기체에게서 회수한 보안 카드.' },
+  daily_mech_chip: { id: 'daily_mech_chip', name: '고대 연산 칩', type: 'quest', invCategory: 'important', desc: '기계 슬라임·메카닉 모스키토에게서 회수하는 일일 조사 연구 부품.' },
+  daily_verdant_sample: { id: 'daily_verdant_sample', name: '농축 녹광 시료', type: 'quest', invCategory: 'important', desc: '녹광 좀비 계열에게서 채취하는 일일 조사 연구 시료.' },
+  daily_golem_core: { id: 'daily_golem_core', name: '골렘 제어 코어 조각', type: 'quest', invCategory: 'important', desc: 'AGG-D1~3 기체에게서 떨어지는 일일 조사 연구 코어 조각.' },
+  daily_ancient_log: { id: 'daily_ancient_log', name: '훼손된 고대 기록판', type: 'quest', invCategory: 'important', desc: '테크노리아 전역에서 발견되는 고대 문명의 데이터 기록판.' },
+  sub_coral_pearl: { id: 'sub_coral_pearl', name: '산호 진주', type: 'quest', invCategory: 'important', desc: '오션블루 타운 상인 코랄이 찾고 있는 귀중한 산호 진주.' },
+  sub_viking_mug: { id: 'sub_viking_mug', name: '바이킹의 황금 술잔', type: 'quest', invCategory: 'important', desc: '비어 케이브 바이킹들이 훔쳐간 항구의 기념 술잔.' },
+  sub_sea_chart: { id: 'sub_sea_chart', name: '찢어진 항해도 조각', type: 'quest', invCategory: 'important', desc: '해적들의 길목에 흩어진 고대 해역 항해도 조각.' }
 };
 
 // [마을별 상점 판매 목록]

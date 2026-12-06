@@ -971,3 +971,630 @@ function createWorldZones() {
   }
   return zonesObj;
 }
+
+// ============================================================================
+// [테크노리아 18개 구역 정의 & 구역 경계 헬퍼 (v2.1)]
+// ============================================================================
+function getZoneBounds(z) {
+  return {
+    w: Math.max(900, Number((z && z.worldW) || 900)),
+    h: Math.max(600, Number((z && z.worldH) || 600))
+  };
+}
+
+function getTechnoriaZonesMap() {
+  return {
+    // 1. 테크노리아 베이스 캠프 (안전지대 / 마을 / 3:1 -> 1800 x 600 / 야외 해안·안개 캠프)
+    technoria_base_camp: {
+      id: 'technoria_base_camp',
+      name: '⚙️ 테크노리아 베이스 캠프',
+      isSafeZone: true,
+      isTown: true,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_camp_outdoor',
+      aspectRatio: '3:1',
+      worldW: 1800,
+      worldH: 600,
+      bgPrimary: '#1a3326',
+      bgSecondary: '#224231',
+      accentColor: '#38bdf8',
+      obstacles: [
+        { x: 360, y: 120, w: 96, h: 60, kind: 'camp_tent' },
+        { x: 760, y: 115, w: 96, h: 60, kind: 'camp_tent' },
+        { x: 1160, y: 120, w: 96, h: 60, kind: 'camp_tent' },
+        { x: 165, y: 115, w: 62, h: 62, kind: 'tree' },
+        { x: 1410, y: 115, w: 62, h: 62, kind: 'tree' }
+      ],
+      torches: [{ x: 465, y: 205 }, { x: 870, y: 205 }, { x: 1275, y: 205 }],
+      npcs: [
+        {
+          id: 'seiren_technoria', name: '항해사 세이렌', sprite: 'npc_navigator', x: 1620, y: 340,
+          canSail: true,
+          lines: [
+            '세이렌: "안개 너머의 고대 섬 테크노리아에 무사히 도착했어요! 다른 섬이나 오션블루 타운으로 이동하고 싶으시면 언제든 말씀해 주세요~"'
+          ]
+        },
+        {
+          id: 'indiana_camp', name: '고고학자 대장 인디아나', sprite: 'npc_indiana', x: 800, y: 245,
+          lines: [
+            '인디아나: "이곳은 먼 고대인들이 고도의 기술로 축조한 테크노리아다. 함부로 유물을 훼손하지 말고 조심해서 행동하게."'
+          ]
+        },
+        {
+          id: 'johnson_camp', name: '인디아나 조수 존슨', sprite: 'npc_johnson', x: 990, y: 265,
+          lines: [
+            '존슨: "안녕하세요 모험가님! 대장님이 조금 까칠하시지만 유적에 대한 열정만큼은 대단하시답니다. 조사에 도움이 필요하시면 언제든 말씀해 주세요!"'
+          ]
+        },
+        {
+          id: 'merchant_technoria', name: '캠프 보급 상인 마르코', sprite: 'npc_merchant', x: 610, y: 390,
+          questRole: 'merchant', shopTownId: 'technoria_base_camp',
+          lines: ['마르코: "테크노리아 조사에 필요한 물약과 워프석을 준비해 두었습니다!"']
+        },
+        {
+          id: 'blacksmith_technoria', name: '유적 대장장이 가렛', sprite: 'npc_blacksmith', x: 1120, y: 390,
+          questRole: 'blacksmith',
+          lines: ['가렛: "고대의 부품, 녹광석, 골렘의 파편이나 보스의 증표를 모아 오면 강력한 장비로 제작하고 교환해 주지!"']
+        },
+        {
+          id: 'arch_camp_1', name: '고고학자 리암', sprite: 'npc_archaeologist', x: 420, y: 270,
+          lines: ['리암: "이 섬의 장치들은 마법 없이도 움직이고 있어요. 대체 어떤 동력원을 쓰는 걸까요?"']
+        },
+        {
+          id: 'arch_camp_2', name: '고고학자 클라라', sprite: 'npc_archaeologist', x: 1320, y: 270,
+          lines: ['클라라: "최근 지하 깊은 곳에서 정체불명의 지진이 자주 울려 조사가 잠시 중단되었습니다."']
+        },
+        {
+          id: 'arch_camp_3', name: '고고학자 노아', sprite: 'npc_archaeologist', x: 260, y: 250,
+          lines: ['노아: "서쪽 유적지로 향하는 길에 기계 슬라임들이 잔뜩 모여들어 진입이 쉽지 않더군요."']
+        },
+        {
+          id: 'arch_camp_4', name: '고고학자 엘라', sprite: 'npc_archaeologist', x: 1470, y: 380,
+          lines: ['엘라: "강 속성 적들에게는 같은 강 속성 공격이 잘 통하고, 독 속성 공격은 반감된다고 합니다."']
+        }
+      ],
+      chests: [{ id: 'c_tech_camp', x: 1490, y: 215, opened: false, item: 'potion_elixir', gold: 400 }],
+      portals: [
+        { x: 75, y: 300, r: 38, target: 'technoria_ruins_road', sx: 2880, sy: 300, label: '⬅️ 유적지로 향하는 길' }
+      ]
+    },
+
+    // 2. 유적지로 향하는 길 (사냥존 / 5:1 -> 3000 x 600 / 야외 안개 숲길)
+    technoria_ruins_road: {
+      id: 'technoria_ruins_road',
+      name: '🌿 유적지로 향하는 길',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_road_outdoor',
+      aspectRatio: '5:1',
+      worldW: 3000,
+      worldH: 600,
+      bgPrimary: '#13281d',
+      bgSecondary: '#1a3627',
+      accentColor: '#4ade80',
+      obstacles: [
+        { x: 460, y: 115, w: 64, h: 64, kind: 'tree' },
+        { x: 920, y: 425, w: 64, h: 64, kind: 'tree' },
+        { x: 1420, y: 120, w: 62, h: 62, kind: 'ruin_pillar' },
+        { x: 1940, y: 420, w: 64, h: 64, kind: 'tree' },
+        { x: 2450, y: 120, w: 64, h: 64, kind: 'tree' }
+      ],
+      torches: [{ x: 700, y: 190 }, { x: 1500, y: 190 }, { x: 2300, y: 190 }],
+      npcs: [],
+      chests: [{ id: 'c_tech_road', x: 1500, y: 455, opened: false, item: 'ancient_part', gold: 350 }],
+      portals: [
+        { x: 2925, y: 300, r: 38, target: 'technoria_base_camp', sx: 145, sy: 300, label: '➡️ 테크노리아 베이스 캠프' },
+        { x: 75, y: 300, r: 38, target: 'technoria_ruins_entrance', sx: 810, sy: 450, label: '⬅️ 유적지 입구' }
+      ]
+    },
+
+    // 3. 유적지 입구 (안전지대 / 1:1 -> 900 x 900 / 야외 고대 석문 앞 광장)
+    technoria_ruins_entrance: {
+      id: 'technoria_ruins_entrance',
+      name: '🏛️ 유적지 입구',
+      isSafeZone: true,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_entrance_outdoor',
+      aspectRatio: '1:1',
+      worldW: 900,
+      worldH: 900,
+      bgPrimary: '#1b2b24',
+      bgSecondary: '#243830',
+      accentColor: '#60a5fa',
+      obstacles: [
+        { x: 220, y: 150, w: 60, h: 60, kind: 'ruin_pillar' },
+        { x: 620, y: 150, w: 60, h: 60, kind: 'ruin_pillar' },
+        { x: 220, y: 690, w: 60, h: 60, kind: 'tree' },
+        { x: 620, y: 690, w: 60, h: 60, kind: 'tree' }
+      ],
+      torches: [{ x: 190, y: 360 }, { x: 190, y: 540 }],
+      npcs: [
+        {
+          id: 'technoria_gate_device', name: '출입 장치', sprite: 'npc_ancient_device', x: 185, y: 425,
+          lines: ['출입 장치: "우라니움 에테르눔 제너레이터 구역 출입 단말기입니다. 내부 진입 시 방사능 안전 수칙을 준수해 주십시오."']
+        },
+        {
+          id: 'indiana_entrance', name: '고고학자 대장 인디아나', sprite: 'npc_indiana', x: 430, y: 385,
+          lines: ['인디아나: "드디어 유적지 입구 앞이군. 이 거대한 석문 너머에는 고대 문명의 흔적이 고스란히 남아 있을 걸세."']
+        },
+        {
+          id: 'johnson_entrance', name: '인디아나 조수 존슨', sprite: 'npc_johnson', x: 525, y: 420,
+          lines: ['존슨: "저 출입 장치에 네모난 홈이 파여 있어요. 내부에는 강한 기계 몬스터들이 있으니 단단히 준비하세요!"']
+        },
+        {
+          id: 'arch_ent_1', name: '고고학자 테오', sprite: 'npc_archaeologist', x: 360, y: 615,
+          lines: ['테오: "유적지 입구의 석재 구조만 봐도 수천 년은 족히 넘은 건축물입니다."']
+        },
+        {
+          id: 'arch_ent_2', name: '고고학자 미나', sprite: 'npc_archaeologist', x: 560, y: 615,
+          lines: ['미나: "지진 진동이 서쪽 지하 심층부에서 올라오는 것 같습니다."']
+        }
+      ],
+      chests: [],
+      portals: [
+        { x: 825, y: 450, r: 38, target: 'technoria_ruins_road', sx: 145, sy: 300, label: '➡️ 유적지로 향하는 길' },
+        { x: 75, y: 450, r: 38, target: 'technoria_ruins_center', sx: 1255, sy: 450, label: '⬅️ 유적지 중앙지' }
+      ]
+    },
+
+    // 4. 유적지 중앙지 (사냥존 / 3:2 -> 1350 x 900)
+    technoria_ruins_center: {
+      id: 'technoria_ruins_center',
+      name: '🏛️ 유적지 중앙지',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_ruins',
+      aspectRatio: '3:2',
+      worldW: 1350,
+      worldH: 900,
+      bgPrimary: '#131d29',
+      bgSecondary: '#1b2838',
+      accentColor: '#38bdf8',
+      obstacles: [
+        { x: 360, y: 230, w: 62, h: 62, kind: 'ancient_console' },
+        { x: 930, y: 230, w: 62, h: 62, kind: 'ancient_generator' },
+        { x: 360, y: 610, w: 62, h: 62, kind: 'ancient_relic_pedestal' },
+        { x: 930, y: 610, w: 62, h: 62, kind: 'ancient_crate' },
+        { x: 520, y: 280, w: 60, h: 60, kind: 'ancient_broken_mech' },
+        { x: 780, y: 580, w: 60, h: 60, kind: 'ancient_console' }
+      ],
+      torches: [{ x: 520, y: 340 }, { x: 830, y: 340 }],
+      npcs: [
+        {
+          id: 'indiana_center', name: '고고학자 대장 인디아나', sprite: 'npc_indiana', x: 675, y: 315,
+          lines: ['인디아나: "중앙의 승강 장치를 가동하면 지하로 내려갈 수 있을 것 같군. 주변 세 방도 꼼꼼히 살펴보게."']
+        }
+      ],
+      chests: [],
+      portals: [
+        { x: 1275, y: 450, r: 38, target: 'technoria_ruins_entrance', sx: 145, sy: 450, label: '➡️ 유적지 입구' },
+        { x: 1220, y: 135, r: 36, target: 'technoria_ruins_room_1', sx: 450, sy: 800, label: '↗️ 유적지 방 01' },
+        { x: 1220, y: 765, r: 36, target: 'technoria_ruins_room_2', sx: 1270, sy: 140, label: '↘️ 유적지 방 02' },
+        { x: 75, y: 450, r: 38, target: 'technoria_ruins_room_3', sx: 805, sy: 675, label: '⬅️ 유적지 방 03' },
+        { x: 675, y: 455, r: 38, target: 'technoria_verdant_hub', sx: 450, sy: 535, label: '⬇️ 녹색으로 가득 찬 지하 중앙' }
+      ]
+    },
+
+    // 5. 유적지 방 01 (사냥존 / 1:1 -> 900 x 900)
+    technoria_ruins_room_1: {
+      id: 'technoria_ruins_room_1',
+      name: '⚙️ 유적지 방 01',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_ruins',
+      aspectRatio: '1:1',
+      worldW: 900,
+      worldH: 900,
+      bgPrimary: '#141f2c',
+      bgSecondary: '#1c2b3d',
+      accentColor: '#38bdf8',
+      obstacles: [
+        { x: 240, y: 310, w: 60, h: 60, kind: 'ancient_console' },
+        { x: 604, y: 310, w: 60, h: 60, kind: 'ancient_generator' },
+        { x: 165, y: 680, w: 58, h: 58, kind: 'ancient_crate' },
+        { x: 675, y: 680, w: 58, h: 58, kind: 'ancient_broken_mech' }
+      ],
+      torches: [{ x: 450, y: 150 }],
+      npcs: [
+        {
+          id: 'device_agg_a', name: '고대의 장치 AGG-A', sprite: 'npc_ancient_device', x: 450, y: 195,
+          lines: ['AGG-A: "고대 인증 단말기 AGG-A가 정상 대기 중입니다."']
+        }
+      ],
+      chests: [{ id: 'c_tech_r1', x: 175, y: 185, opened: false, item: 'ancient_part', gold: 380 }],
+      portals: [
+        { x: 450, y: 825, r: 38, target: 'technoria_ruins_center', sx: 1165, sy: 185, label: '⬇️ 유적지 중앙지' }
+      ]
+    },
+
+    // 6. 유적지 방 02 (사냥존 / 2:1 -> 1400 x 700)
+    technoria_ruins_room_2: {
+      id: 'technoria_ruins_room_2',
+      name: '⚙️ 유적지 방 02',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_ruins',
+      aspectRatio: '2:1',
+      worldW: 1400,
+      worldH: 700,
+      bgPrimary: '#141f2c',
+      bgSecondary: '#1c2b3d',
+      accentColor: '#38bdf8',
+      obstacles: [
+        { x: 520, y: 240, w: 62, h: 62, kind: 'ancient_generator' },
+        { x: 860, y: 420, w: 62, h: 62, kind: 'ancient_relic_pedestal' },
+        { x: 240, y: 120, w: 58, h: 58, kind: 'ancient_crate' },
+        { x: 1120, y: 140, w: 60, h: 60, kind: 'ancient_console' },
+        { x: 520, y: 540, w: 60, h: 60, kind: 'ancient_broken_mech' }
+      ],
+      torches: [{ x: 250, y: 220 }, { x: 1100, y: 220 }],
+      npcs: [
+        {
+          id: 'device_agg_b', name: '고대의 장치 AGG-B', sprite: 'npc_ancient_device', x: 185, y: 350,
+          lines: ['AGG-B: "고대 인증 단말기 AGG-B가 정상 대기 중입니다."']
+        }
+      ],
+      chests: [{ id: 'c_tech_r2', x: 220, y: 545, opened: false, item: 'ancient_part', gold: 380 }],
+      portals: [
+        { x: 1310, y: 120, r: 38, target: 'technoria_ruins_center', sx: 1165, sy: 720, label: '↗️ 유적지 중앙지' }
+      ]
+    },
+
+    // 7. 유적지 방 03 (사냥존 / 보스: 헤모드론 퀸 / 2:3 -> 900 x 1350)
+    technoria_ruins_room_3: {
+      id: 'technoria_ruins_room_3',
+      name: '👑 유적지 방 03',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_boss_ruins',
+      aspectRatio: '2:3',
+      worldW: 900,
+      worldH: 1350,
+      bgPrimary: '#1d1424',
+      bgSecondary: '#291a33',
+      accentColor: '#f43f5e',
+      obstacles: [],
+      torches: [{ x: 190, y: 280 }, { x: 710, y: 280 }, { x: 190, y: 1050 }, { x: 710, y: 1050 }],
+      npcs: [
+        {
+          id: 'device_agg_c', name: '고대의 장치 AGG-C', sprite: 'npc_ancient_device', x: 450, y: 185,
+          lines: ['AGG-C: "고대 인증 단말기 AGG-C입니다. 주변 위협 생체 반응 소멸 시 정상 가동됩니다."']
+        }
+      ],
+      chests: [],
+      portals: [
+        { x: 825, y: 675, r: 38, target: 'technoria_ruins_center', sx: 145, sy: 450, label: '➡️ 유적지 중앙지' }
+      ]
+    },
+
+    // 8. 녹색으로 가득 찬 지하 중앙 (안전지대 / 1:1 -> 900 x 900)
+    technoria_verdant_hub: {
+      id: 'technoria_verdant_hub',
+      name: '☢️ 녹색으로 가득 찬 지하 중앙',
+      isSafeZone: true,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_verdant',
+      aspectRatio: '1:1',
+      worldW: 900,
+      worldH: 900,
+      bgPrimary: '#0c2319',
+      bgSecondary: '#113324',
+      accentColor: '#4ade80',
+      obstacles: [
+        { x: 280, y: 200, w: 56, h: 56, kind: 'verdant_crystal' },
+        { x: 566, y: 200, w: 60, h: 60, kind: 'ancient_console' },
+        { x: 280, y: 640, w: 60, h: 60, kind: 'ancient_relic_pedestal' },
+        { x: 566, y: 640, w: 56, h: 56, kind: 'verdant_crystal' }
+      ],
+      torches: [{ x: 320, y: 450 }, { x: 580, y: 450 }],
+      npcs: [
+        {
+          id: 'indiana_verdant', name: '고고학자 대장 인디아나', sprite: 'npc_indiana', x: 450, y: 295,
+          lines: ['인디아나: "쿨럭... 이 녹색 빛은 결코 평범하지 않아. 보관실들을 조사해 어서 다음 통로를 열세."']
+        }
+      ],
+      chests: [{ id: 'c_tech_vhub', x: 450, y: 745, opened: false, item: 'potion_elixir', gold: 500 }],
+      portals: [
+        { x: 450, y: 450, r: 36, target: 'technoria_ruins_center', sx: 675, sy: 540, label: '⬆️ 유적지 중앙지' },
+        { x: 825, y: 450, r: 38, target: 'technoria_device_corridor', sx: 145, sy: 400, label: '➡️ 고대의 장치들로 둘러싸인 통로' },
+        { x: 110, y: 140, r: 36, target: 'technoria_ore_vault_1', sx: 760, sy: 1680, label: '↖️ 녹광석 보관실 01' },
+        { x: 75, y: 450, r: 38, target: 'technoria_ore_vault_3', sx: 805, sy: 900, label: '⬅️ 녹광석 보관실 03' },
+        { x: 110, y: 760, r: 36, target: 'technoria_ore_vault_2', sx: 760, sy: 140, label: '↙️ 녹광석 보관실 02' }
+      ]
+    },
+
+    // 9. 녹광석 보관실 01 (사냥존 / 1:2 -> 900 x 1800)
+    technoria_ore_vault_1: {
+      id: 'technoria_ore_vault_1',
+      name: '☢️ 녹광석 보관실 01',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_verdant',
+      aspectRatio: '1:2',
+      worldW: 900,
+      worldH: 1800,
+      bgPrimary: '#0b2117',
+      bgSecondary: '#103021',
+      accentColor: '#4ade80',
+      obstacles: [
+        { x: 250, y: 420, w: 58, h: 58, kind: 'verdant_crystal' },
+        { x: 590, y: 880, w: 60, h: 60, kind: 'ancient_crate' },
+        { x: 260, y: 1320, w: 58, h: 58, kind: 'verdant_crystal' },
+        { x: 590, y: 380, w: 60, h: 60, kind: 'ancient_generator' },
+        { x: 160, y: 880, w: 60, h: 60, kind: 'ancient_broken_mech' }
+      ],
+      torches: [],
+      npcs: [],
+      chests: [{ id: 'c_tech_ov1', x: 450, y: 180, opened: false, item: 'verdant_ore', gold: 450 }],
+      portals: [
+        { x: 790, y: 1700, r: 38, target: 'technoria_verdant_hub', sx: 165, sy: 185, label: '↘️ 녹색으로 가득 찬 지하 중앙' }
+      ]
+    },
+
+    // 10. 녹광석 보관실 02 (사냥존 / 1:2 -> 900 x 1800)
+    technoria_ore_vault_2: {
+      id: 'technoria_ore_vault_2',
+      name: '☢️ 녹광석 보관실 02',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_verdant',
+      aspectRatio: '1:2',
+      worldW: 900,
+      worldH: 1800,
+      bgPrimary: '#0b2117',
+      bgSecondary: '#103021',
+      accentColor: '#4ade80',
+      obstacles: [
+        { x: 560, y: 520, w: 58, h: 58, kind: 'verdant_crystal' },
+        { x: 270, y: 1080, w: 60, h: 60, kind: 'ancient_console' },
+        { x: 640, y: 1180, w: 60, h: 60, kind: 'ancient_crate' },
+        { x: 220, y: 1520, w: 60, h: 60, kind: 'ancient_relic_pedestal' }
+      ],
+      torches: [],
+      npcs: [
+        {
+          id: 'device_agg_d', name: '고대의 장치 AGG-D', sprite: 'npc_ancient_device', x: 450, y: 1580,
+          lines: ['AGG-D: "찌직... 단말기 AGG-D... 전력 불안정..."']
+        }
+      ],
+      chests: [{ id: 'c_tech_ov2', x: 190, y: 1620, opened: false, item: 'verdant_ore', gold: 480 }],
+      portals: [
+        { x: 790, y: 115, r: 38, target: 'technoria_verdant_hub', sx: 165, sy: 720, label: '↗️ 녹색으로 가득 찬 지하 중앙' }
+      ]
+    },
+
+    // 11. 녹광석 보관실 03 (사냥존 / 1:2 -> 900 x 1800)
+    technoria_ore_vault_3: {
+      id: 'technoria_ore_vault_3',
+      name: '☢️ 녹광석 보관실 03',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_verdant',
+      aspectRatio: '1:2',
+      worldW: 900,
+      worldH: 1800,
+      bgPrimary: '#0a1d15',
+      bgSecondary: '#0f2b1f',
+      accentColor: '#22c55e',
+      obstacles: [
+        { x: 260, y: 480, w: 58, h: 58, kind: 'verdant_crystal' },
+        { x: 580, y: 900, w: 60, h: 60, kind: 'ancient_generator' },
+        { x: 260, y: 1320, w: 60, h: 60, kind: 'ancient_broken_mech' },
+        { x: 620, y: 260, w: 60, h: 60, kind: 'ancient_crate' }
+      ],
+      torches: [],
+      npcs: [],
+      chests: [{ id: 'c_tech_ov3', x: 180, y: 900, opened: false, item: 'verdant_ore', gold: 520 }],
+      portals: [
+        { x: 825, y: 900, r: 38, target: 'technoria_verdant_hub', sx: 145, sy: 450, label: '➡️ 녹색으로 가득 찬 지하 중앙' }
+      ]
+    },
+
+    // 12. 고대의 장치들로 둘러싸인 통로 (사냥존 / 보스: 베놈 어보미네이션 / 5:2 -> 2000 x 800)
+    technoria_device_corridor: {
+      id: 'technoria_device_corridor',
+      name: '👑 고대의 장치들로 둘러싸인 통로',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_boss_verdant',
+      aspectRatio: '5:2',
+      worldW: 2000,
+      worldH: 800,
+      bgPrimary: '#131f1a',
+      bgSecondary: '#1b2c25',
+      accentColor: '#a855f7',
+      obstacles: [],
+      torches: [{ x: 350, y: 160 }, { x: 1000, y: 160 }, { x: 1650, y: 160 }, { x: 1000, y: 640 }],
+      npcs: [
+        {
+          id: 'indiana_corridor', name: '고고학자 대장 인디아나', sprite: 'npc_indiana', x: 215, y: 280,
+          lines: ['인디아나: "저 끔찍한 괴물을 쓰러뜨려야 동쪽 통로로 나아갈 수 있겠군! 조심하게!"']
+        }
+      ],
+      chests: [],
+      portals: [
+        { x: 75, y: 400, r: 38, target: 'technoria_verdant_hub', sx: 760, sy: 450, label: '⬅️ 녹색으로 가득 찬 지하 중앙' },
+        { x: 1925, y: 400, r: 38, target: 'technoria_down_stairs', sx: 145, sy: 300, label: '➡️ 밑으로 내려가는 계단 통로', lockWhileBossAlive: true, bypassBossLockAfterQuestId: 'technoria_9' }
+      ]
+    },
+
+    // 13. 밑으로 내려가는 계단 통로 (안전지대 / 3:1 -> 1800 x 600)
+    technoria_down_stairs: {
+      id: 'technoria_down_stairs',
+      name: '🪜 밑으로 내려가는 계단 통로',
+      isSafeZone: true,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_stairs',
+      aspectRatio: '3:1',
+      worldW: 1800,
+      worldH: 600,
+      bgPrimary: '#171d26',
+      bgSecondary: '#202936',
+      accentColor: '#94a3b8',
+      obstacles: [
+        { x: 460, y: 115, w: 60, h: 60, kind: 'ancient_console' },
+        { x: 900, y: 425, w: 60, h: 60, kind: 'ancient_generator' },
+        { x: 1340, y: 115, w: 60, h: 60, kind: 'ancient_relic_pedestal' }
+      ],
+      torches: [{ x: 420, y: 200 }, { x: 900, y: 200 }, { x: 1380, y: 200 }],
+      npcs: [],
+      chests: [{ id: 'c_tech_stairs', x: 900, y: 420, opened: false, item: 'potion_elixir', gold: 550 }],
+      portals: [
+        { x: 75, y: 300, r: 38, target: 'technoria_device_corridor', sx: 1850, sy: 400, label: '⬅️ 고대의 장치들로 둘러싸인 통로' },
+        { x: 1725, y: 300, r: 38, target: 'technoria_golem_hub', sx: 145, sy: 750, label: '➡️ 골렘 제조실 중앙' }
+      ]
+    },
+
+    // 14. 골렘 제조실 중앙 (안전지대 / 3:3 -> 1500 x 1500)
+    technoria_golem_hub: {
+      id: 'technoria_golem_hub',
+      name: '🤖 골렘 제조실 중앙',
+      isSafeZone: true,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_golem',
+      aspectRatio: '3:3',
+      worldW: 1500,
+      worldH: 1500,
+      bgPrimary: '#1a1e29',
+      bgSecondary: '#232938',
+      accentColor: '#f59e0b',
+      obstacles: [
+        { x: 420, y: 420, w: 62, h: 62, kind: 'golem_pod' },
+        { x: 1020, y: 420, w: 62, h: 62, kind: 'golem_pod' },
+        { x: 420, y: 1020, w: 62, h: 62, kind: 'golem_pod' },
+        { x: 1020, y: 1020, w: 62, h: 62, kind: 'golem_pod' },
+        { x: 720, y: 420, w: 60, h: 60, kind: 'ancient_console' },
+        { x: 720, y: 1020, w: 60, h: 60, kind: 'ancient_generator' }
+      ],
+      torches: [{ x: 600, y: 660 }, { x: 900, y: 660 }],
+      npcs: [
+        {
+          id: 'indiana_golem', name: '고고학자 대장 인디아나', sprite: 'npc_indiana', x: 750, y: 710,
+          lines: ['인디아나: "드디어 최심부 바로 앞까지 왔군! 위쪽 통로 너머에서 거대한 진동이 느껴지네. 단단히 대비하고 들어가게."']
+        }
+      ],
+      chests: [{ id: 'c_tech_ghub', x: 750, y: 1280, opened: false, item: 'golem_fragment', gold: 650 }],
+      portals: [
+        { x: 75, y: 750, r: 38, target: 'technoria_down_stairs', sx: 1650, sy: 300, label: '⬅️ 밑으로 내려가는 계단 통로' },
+        { x: 750, y: 95, r: 38, target: 'technoria_control_room', sx: 675, sy: 790, label: '⬆️ ???' },
+        { x: 1385, y: 160, r: 38, target: 'technoria_golem_room_1', sx: 145, sy: 1680, label: '↗️ 골렘 제조실 01' },
+        { x: 1425, y: 750, r: 38, target: 'technoria_golem_room_3', sx: 145, sy: 350, label: '➡️ 골렘 제조실 03' },
+        { x: 1385, y: 1340, r: 38, target: 'technoria_golem_room_2', sx: 145, sy: 140, label: '↘️ 골렘 제조실 02' }
+      ]
+    },
+
+    // 15. 골렘 제조실 01 (사냥존 / 1:2 -> 900 x 1800)
+    technoria_golem_room_1: {
+      id: 'technoria_golem_room_1',
+      name: '🤖 골렘 제조실 01',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_golem',
+      aspectRatio: '1:2',
+      worldW: 900,
+      worldH: 1800,
+      bgPrimary: '#191d27',
+      bgSecondary: '#222836',
+      accentColor: '#f59e0b',
+      obstacles: [
+        { x: 420, y: 580, w: 60, h: 60, kind: 'golem_pod' },
+        { x: 420, y: 1180, w: 60, h: 60, kind: 'golem_pod' },
+        { x: 420, y: 240, w: 60, h: 60, kind: 'ancient_console' },
+        { x: 420, y: 880, w: 60, h: 60, kind: 'ancient_broken_mech' }
+      ],
+      torches: [],
+      npcs: [
+        {
+          id: 'device_agg_e', name: '고대의 장치 AGG-E', sprite: 'npc_ancient_device', x: 450, y: 195,
+          lines: ['AGG-E: "인간인가... 3000년 만이군. 보안 인증 단말기 AGG-E가 대기 중이다."']
+        }
+      ],
+      chests: [{ id: 'c_tech_gr1', x: 720, y: 220, opened: false, item: 'golem_fragment', gold: 600 }],
+      portals: [
+        { x: 105, y: 1700, r: 38, target: 'technoria_golem_hub', sx: 1325, sy: 215, label: '↙️ 골렘 제조실 중앙' }
+      ]
+    },
+
+    // 16. 골렘 제조실 02 (사냥존 / 1:2 -> 900 x 1800)
+    technoria_golem_room_2: {
+      id: 'technoria_golem_room_2',
+      name: '🤖 골렘 제조실 02',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_golem',
+      aspectRatio: '1:2',
+      worldW: 900,
+      worldH: 1800,
+      bgPrimary: '#191d27',
+      bgSecondary: '#222836',
+      accentColor: '#f59e0b',
+      obstacles: [
+        { x: 420, y: 620, w: 60, h: 60, kind: 'golem_pod' },
+        { x: 420, y: 1220, w: 60, h: 60, kind: 'golem_pod' },
+        { x: 420, y: 920, w: 60, h: 60, kind: 'ancient_generator' },
+        { x: 640, y: 1540, w: 60, h: 60, kind: 'ancient_crate' }
+      ],
+      torches: [],
+      npcs: [
+        {
+          id: 'device_agg_f', name: '고대의 장치 AGG-F', sprite: 'npc_ancient_device', x: 450, y: 1580,
+          lines: ['AGG-F: "보조 AI 시퀀스 활성화. 보안 단말기 AGG-F입니다."']
+        }
+      ],
+      chests: [{ id: 'c_tech_gr2', x: 720, y: 1580, opened: false, item: 'golem_fragment', gold: 650 }],
+      portals: [
+        { x: 105, y: 115, r: 38, target: 'technoria_golem_hub', sx: 1325, sy: 1285, label: '↖️ 골렘 제조실 중앙' }
+      ]
+    },
+
+    // 17. 골렘 제조실 03 (사냥존 / 2:1 -> 1400 x 700)
+    technoria_golem_room_3: {
+      id: 'technoria_golem_room_3',
+      name: '🤖 골렘 제조실 03',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_golem',
+      aspectRatio: '2:1',
+      worldW: 1400,
+      worldH: 700,
+      bgPrimary: '#191d27',
+      bgSecondary: '#222836',
+      accentColor: '#f59e0b',
+      obstacles: [
+        { x: 520, y: 210, w: 60, h: 60, kind: 'golem_pod' },
+        { x: 880, y: 450, w: 60, h: 60, kind: 'golem_pod' },
+        { x: 520, y: 490, w: 60, h: 60, kind: 'ancient_console' },
+        { x: 880, y: 180, w: 60, h: 60, kind: 'ancient_broken_mech' }
+      ],
+      torches: [],
+      npcs: [],
+      chests: [{ id: 'c_tech_gr3', x: 1240, y: 350, opened: false, item: 'golem_fragment', gold: 700 }],
+      portals: [
+        { x: 75, y: 350, r: 38, target: 'technoria_golem_hub', sx: 1350, sy: 750, label: '⬅️ 골렘 제조실 중앙' }
+      ]
+    },
+
+    // 18. ??? -> 발전소 통제실 (사냥존 / 최종 보스: AGG-D0 + 오른팔 + 왼팔 / 3:2 -> 1350 x 900)
+    technoria_control_room: {
+      id: 'technoria_control_room',
+      name: '⚡ ???',
+      revealedName: '⚡ 발전소 통제실',
+      isSafeZone: false,
+      nearestTownId: 'technoria_base_camp',
+      theme: 'technoria_control_room',
+      aspectRatio: '3:2',
+      worldW: 1350,
+      worldH: 900,
+      bgPrimary: '#13141f',
+      bgSecondary: '#1c1e2e',
+      accentColor: '#ef4444',
+      obstacles: [],
+      torches: [{ x: 240, y: 180 }, { x: 1110, y: 180 }, { x: 240, y: 720 }, { x: 1110, y: 720 }],
+      npcs: [],
+      chests: [],
+      portals: [
+        { x: 675, y: 825, r: 38, target: 'technoria_golem_hub', sx: 750, sy: 185, label: '⬇️ 골렘 제조실 중앙', lockWhileBossAlive: true, bypassBossLockAfterQuestId: 'technoria_11' }
+      ]
+    }
+  };
+}
