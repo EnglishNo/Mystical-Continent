@@ -25,35 +25,57 @@ function hydrateSavedItem(rawItem) {
   };
 }
 
-// 퀘스트 진행 상태를 바탕으로 해금된 항해 목적지 목록을 안전하게 추론 (구버전 세이브 폴백용)
-function inferUnlockedSailingFromQuests(questStates, existingList) {
+// 퀘스트 진행 상태(스토리 라인)를 바탕으로 해금된 항해 목적지 목록을 정확히 계산 (구버전/오염 세이브 보정 포함)
+function inferUnlockedSailingFromQuests(questStates, existingList, storyFlags) {
+  const STORY_GATED_ZONES = new Set([
+    'flower_island_1',
+    'beer_cave_1',
+    'pirate_path_1',
+    'minatomachi',
+    'technoria_base_camp'
+  ]);
   const set = new Set(['oceanblue_town']);
   if (Array.isArray(existingList)) {
     existingList.forEach(z => {
-      if (typeof z === 'string' && z.trim()) set.add(z.trim());
+      if (typeof z === 'string') {
+        const trimmed = z.trim();
+        if (trimmed && !STORY_GATED_ZONES.has(trimmed)) {
+          set.add(trimmed);
+        }
+      }
     });
   }
   const qs = (questStates && typeof questStates === 'object') ? questStates : {};
-  const isStartedOrDone = (qid) => qs[qid] && (qs[qid].status === 'active' || qs[qid].status === 'completed');
+  const flags = (storyFlags && typeof storyFlags === 'object') ? storyFlags : {};
+  const isDone = (qid) => Boolean(qs[qid] && qs[qid].status === 'completed');
+  const isStartedOrDone = (qid) => Boolean(qs[qid] && (qs[qid].status === 'active' || qs[qid].status === 'completed'));
+  const anyStartedOrDone = (ids) => ids.some(isStartedOrDone);
 
-  if (isStartedOrDone('main_7') || isStartedOrDone('main_8') || isStartedOrDone('main_9')) {
+  // [메인 7장 클리어] 플라워 아일랜드 항로 해금
+  if (isDone('main_7') || anyStartedOrDone([
+    'main_8', 'main_9', 'main_10', 'main_11', 'main_12', 'main_13',
+    'main_14', 'main_15', 'main_16', 'main_17', 'main_18', 'main_19', 'main_20'
+  ])) {
     set.add('flower_island_1');
   }
-  if (isStartedOrDone('main_10') || isStartedOrDone('main_11') || isStartedOrDone('main_12') || isStartedOrDone('main_13')) {
-    set.add('flower_island_1');
+
+  // [메인 12장 수락] 세이렌과 바이킹 대화 후 비어 케이브 항로 해금
+  if (anyStartedOrDone([
+    'main_12', 'main_13', 'main_14', 'main_15', 'main_16', 'main_17', 'main_18', 'main_19', 'main_20'
+  ])) {
     set.add('beer_cave_1');
   }
-  if (isStartedOrDone('main_16') || isStartedOrDone('main_17') || isStartedOrDone('main_18')) {
-    set.add('flower_island_1');
-    set.add('beer_cave_1');
-    set.add('pirate_path_1');
-  }
-  if (isStartedOrDone('main_19') || isStartedOrDone('main_20')) {
-    set.add('flower_island_1');
-    set.add('beer_cave_1');
-    set.add('pirate_path_1');
+
+  // [메인 20장 진행 중 세이렌과 대화 또는 메인 20장 클리어] 타이리쿠쇼토노 오자토 「미나토마치」 항로 해금
+  if (isDone('main_20') || (isStartedOrDone('main_20') && Boolean(flags.minatomachiSeirenTalked))) {
     set.add('minatomachi');
   }
+
+  // [테크노리아 01장 수락 또는 메인 20장 클리어 후 테크노리아 해금] 테크노리아 베이스 캠프 항로 해금
+  if (isStartedOrDone('technoria_1') || (isDone('main_20') && Boolean(flags.technoriaUnlocked))) {
+    set.add('technoria_base_camp');
+  }
+
   return Array.from(set);
 }
 
@@ -116,7 +138,7 @@ function exportSavePayload(preserveTimestamp = false) {
     bossDefeated: state.bossDefeated,
     playerDead: Boolean(state.playerDead),
     respawnTownId: state.respawnTownId || 'forest_town',
-    unlockedSailing: inferUnlockedSailingFromQuests(state.questStates, state.unlockedSailing),
+    unlockedSailing: inferUnlockedSailingFromQuests(state.questStates, state.unlockedSailing, state.storyFlags),
     seenCutscenes: Array.isArray(state.seenCutscenes) ? [...state.seenCutscenes] : [],
     dailyQuestDateKst: state.dailyQuestDateKst || (typeof getCurrentKstDateString === 'function' ? getCurrentKstDateString() : ''),
     dailyQuestIds: Array.isArray(state.dailyQuestIds) ? state.dailyQuestIds.slice(0, 4) : [],
@@ -292,17 +314,26 @@ function migrateSave(d) {
     }
   }
 
-  // 6) v2.0 항해 해금 목록 및 스토리 진행 플래그 기본값 폴백
-  d.unlockedSailing = inferUnlockedSailingFromQuests(d.questStates, d.unlockedSailing);
+  // 6) v2.0 항해 해금 목록 및 스토리 진행 플래그 기본값 폴백 (스토리 라인 기준 엄격 동기화)
   const baseFlags = typeof createDefaultStoryFlags === 'function' ? createDefaultStoryFlags() : {};
   const rawFlags = (d.storyFlags && typeof d.storyFlags === 'object') ? d.storyFlags : {};
-  d.storyFlags = {
+  const minatomachiSeirenTalked = Boolean(rawFlags.minatomachiSeirenTalked || main20Done);
+  const preMergedFlags = {
     ...baseFlags,
     ...rawFlags,
-    flowerIslandUnlocked: Boolean(rawFlags.flowerIslandUnlocked || d.unlockedSailing.includes('flower_island_1')),
-    beerCaveUnlocked: Boolean(rawFlags.beerCaveUnlocked || d.unlockedSailing.includes('beer_cave_1')),
-    piratePathUnlocked: Boolean(rawFlags.piratePathUnlocked || d.unlockedSailing.includes('pirate_path_1')),
-    minatomachiUnlocked: Boolean(rawFlags.minatomachiUnlocked || d.unlockedSailing.includes('minatomachi')),
+    minatomachiSeirenTalked
+  };
+  d.unlockedSailing = inferUnlockedSailingFromQuests(d.questStates, d.unlockedSailing, preMergedFlags);
+  const piratePathUnlockedByQuest = ['main_16', 'main_17', 'main_18', 'main_19', 'main_20'].some(
+    qid => d.questStates[qid] && (d.questStates[qid].status === 'active' || d.questStates[qid].status === 'completed')
+  );
+  d.storyFlags = {
+    ...preMergedFlags,
+    flowerIslandUnlocked: d.unlockedSailing.includes('flower_island_1'),
+    beerCaveUnlocked: d.unlockedSailing.includes('beer_cave_1'),
+    piratePathUnlocked: piratePathUnlockedByQuest,
+    minatomachiUnlocked: d.unlockedSailing.includes('minatomachi'),
+    minatomachiSeirenTalked,
     erikDefeated: Boolean(rawFlags.erikDefeated || (d.questStates.main_13 && d.questStates.main_13.status === 'completed')),
     seraphiriaDefeated: Boolean(rawFlags.seraphiriaDefeated || (d.questStates.main_18 && d.questStates.main_18.status === 'completed')),
     zephyrRingReceived: Boolean(rawFlags.zephyrRingReceived || (d.questStates.main_19 && (d.questStates.main_19.status === 'active' || d.questStates.main_19.status === 'completed')))
@@ -431,17 +462,23 @@ function applySavedPayload(data) {
     });
   }
 
-  // v2.0 항해 해금 목록 및 스토리 진행 플래그 복원
-  state.unlockedSailing = inferUnlockedSailingFromQuests(state.questStates, data.unlockedSailing);
+  // v2.0 항해 해금 목록 및 스토리 진행 플래그 복원 (스토리 라인 기준 엄격 동기화)
+  state.storyFlags = {
+    ...(typeof createDefaultStoryFlags === 'function' ? createDefaultStoryFlags() : {}),
+    ...(data.storyFlags || {})
+  };
+  if (state.questStates.main_20 && state.questStates.main_20.status === 'completed') {
+    state.storyFlags.minatomachiSeirenTalked = true;
+  }
+  state.unlockedSailing = inferUnlockedSailingFromQuests(state.questStates, data.unlockedSailing, state.storyFlags);
+  state.storyFlags.flowerIslandUnlocked = state.unlockedSailing.includes('flower_island_1');
+  state.storyFlags.beerCaveUnlocked = state.unlockedSailing.includes('beer_cave_1');
+  state.storyFlags.minatomachiUnlocked = state.unlockedSailing.includes('minatomachi');
   state.seenCutscenes = Array.isArray(data.seenCutscenes) ? [...data.seenCutscenes] : [];
   state.dailyQuestDateKst = typeof data.dailyQuestDateKst === 'string' ? data.dailyQuestDateKst : '';
   state.dailyQuestIds = Array.isArray(data.dailyQuestIds) ? data.dailyQuestIds.filter(id => typeof id === 'string').slice(0, 4) : [];
   if (typeof checkAndResetDailyQuestsKst === 'function') checkAndResetDailyQuestsKst(true);
   if (typeof syncControlRoomZoneName === 'function') syncControlRoomZoneName();
-  state.storyFlags = {
-    ...(typeof createDefaultStoryFlags === 'function' ? createDefaultStoryFlags() : {}),
-    ...(data.storyFlags || {})
-  };
 
   state.lastSavedAt = data.lastSavedAt || '불러오기 완료';
 

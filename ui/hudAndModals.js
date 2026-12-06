@@ -1342,17 +1342,40 @@ function closeModals() {
 function isSailingDestinationUnlocked(dest) {
   if (!dest) return false;
   if (dest.minLevel && Number(state.player.level || 1) < dest.minLevel) return false;
-  if (dest.id === 'technoria_base_camp') {
+  const targetId = dest.targetZoneId || dest.id;
+  const isDone = (qid) => {
+    const q = getQuestState(qid);
+    return Boolean(q && q.status === 'completed');
+  };
+  const isStartedOrDone = (qid) => {
+    const q = getQuestState(qid);
+    return Boolean(q && (q.status === 'active' || q.status === 'completed'));
+  };
+
+  if (targetId === 'oceanblue_town') {
+    return isDone('main_7') || ['main_8', 'main_9', 'main_10', 'main_11', 'main_12', 'main_13', 'main_14', 'main_15', 'main_16', 'main_17', 'main_18', 'main_19', 'main_20'].some(isStartedOrDone);
+  }
+  if (targetId === 'flower_island_1') {
+    return isDone('main_7') || ['main_8', 'main_9', 'main_10', 'main_11', 'main_12', 'main_13', 'main_14', 'main_15', 'main_16', 'main_17', 'main_18', 'main_19', 'main_20'].some(isStartedOrDone);
+  }
+  if (targetId === 'beer_cave_1') {
+    return ['main_12', 'main_13', 'main_14', 'main_15', 'main_16', 'main_17', 'main_18', 'main_19', 'main_20'].some(isStartedOrDone);
+  }
+  if (targetId === 'minatomachi') {
+    if (isDone('main_20')) return true;
     const q20 = getQuestState('main_20');
-    return Number(state.player.level || 1) >= 20 && Boolean((q20 && q20.status === 'completed') || (state.storyFlags && state.storyFlags.technoriaUnlocked));
+    return Boolean(q20 && q20.status === 'active' && state.storyFlags && state.storyFlags.minatomachiSeirenTalked);
   }
-  if (Array.isArray(state.unlockedSailing) && state.unlockedSailing.includes(dest.targetZoneId)) return true;
+  if (targetId === 'technoria_base_camp') {
+    return Number(state.player.level || 1) >= 20 && Boolean(
+      isStartedOrDone('technoria_1') ||
+      isDone('main_20') ||
+      (state.storyFlags && state.storyFlags.technoriaUnlocked)
+    );
+  }
+  if (Array.isArray(state.unlockedSailing) && state.unlockedSailing.includes(targetId)) return true;
   if (!dest.unlockQuestId) return true;
-  const qs = getQuestState(dest.unlockQuestId);
-  if (dest.unlockQuestId === 'main_12' || dest.unlockQuestId === 'main_20') {
-    return qs.status === 'active' || qs.status === 'completed';
-  }
-  return qs.status === 'completed';
+  return isDone(dest.unlockQuestId);
 }
 
 function getActiveSailingDestinations() {
@@ -1432,7 +1455,7 @@ function renderSailingModal() {
       ? 'Lv.20 이상 및 메인 20장 클리어 시 해금'
       : (dest.unlockQuestId === 'main_7'
         ? '메인 7장 클리어 시 해금'
-        : (dest.unlockQuestId === 'main_12' ? '메인 12장 수락 시 해금' : '메인 20장 수락 시 해금'));
+        : (dest.unlockQuestId === 'main_12' ? '메인 12장 수락 시 해금' : '메인 20장 진행 중 세이렌과 대화 시 해금'));
 
     card.innerHTML = `
       <div class="min-w-0">

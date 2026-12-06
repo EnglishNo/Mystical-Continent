@@ -631,234 +631,140 @@ function getTechnoriaZonesMap() {
   };
 }
 
-// 테크노리아 몬스터 스탯 & 드랍 테이블 (Lv.20 ~ Lv.35)
-const TECHNORIA_MONSTER_STATS = {
-  m_tr_1: { lv: 20, hp: 2810, atk: 238, def: 110, spd: 96,  exp: 798,  gold: 490, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
-  m_tr_2: { lv: 21, hp: 3170, atk: 256, def: 118, spd: 98,  exp: 861,  gold: 530, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
-  m_tr_3: { lv: 21, hp: 3025, atk: 251, def: 115, spd: 100, exp: 872,  gold: 540, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
-  m_tr_4: { lv: 22, hp: 3400, atk: 268, def: 123, spd: 102, exp: 934,  gold: 580, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+// ============================================================================
+// 테크노리아 몬스터 원형 템플릿(Prefab) 테이블 (Lv.20 ~ Lv.35)
+//  - 종·티어별 기본 외형·패턴·스탯·드랍을 1줄씩 정의 (밸런스 패치 시 여기만 수정)
+// ============================================================================
+const TECHNORIA_MONSTER_TEMPLATES = {
+  // [유적지 기계 계열] Lv.20 ~ Lv.25
+  mech_slime_lv20: { name: '기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', r: 21, pattern: 'melee', isBoss: false, lv: 20, hp: 2800, atk: 222, def: 110, spd: 97, exp: 805, gold: 495, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+  mech_slime_lv21: { name: '강화 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', r: 22, pattern: 'melee', isBoss: false, lv: 21, hp: 3100, atk: 228, def: 117, spd: 99, exp: 865, gold: 535, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
+  mech_slime_lv22: { name: '중장갑 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', r: 23, pattern: 'heavy_slam', isBoss: false, lv: 22, hp: 3420, atk: 235, def: 124, spd: 102, exp: 940, gold: 585, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+  mech_mosquito_lv23: { name: '메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', r: 21, pattern: 'melee', isBoss: false, lv: 23, hp: 3760, atk: 242, def: 131, spd: 127, exp: 1030, gold: 645, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
+  mech_mosquito_lv24: { name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', r: 22, pattern: 'melee', isBoss: false, lv: 24, hp: 4140, atk: 250, def: 138, spd: 133, exp: 1130, gold: 705, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+  boss_hemodrone: { name: '고대의 기술을 흡수하고 자란 헤모드론 퀸', kind: 'boss_hemodrone', faction: 'technoria_mech', bossType: 'hemodrone', r: 38, pattern: 'hemodrone_boss', isBoss: true, enraged: false, patternCd: 5, lv: 25, hp: 46000, atk: 310, def: 175, spd: 134, exp: 3360, gold: 2900, element: 'steel', elixirChance: 0.5, drop: 'potion_elixir', bonusDrops: [{ item: 'hemodrone_emblem', chance: 0.3 }, { item: 'hemodrone_mask', chance: 0.1 }] },
 
-  m_tc_1: { lv: 22, hp: 3485, atk: 272, def: 125, spd: 102, exp: 945,  gold: 590, element: 'steel', elixirChance: 0.15,  drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
-  m_tc_2: { lv: 23, hp: 3925, atk: 292, def: 134, spd: 126, exp: 1018,  gold: 635, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
-  m_tc_3: { lv: 23, hp: 3735, atk: 286, def: 130, spd: 128, exp: 1034,  gold: 645, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
-  m_tc_4: { lv: 24, hp: 4330, atk: 309, def: 141, spd: 132, exp: 1113, gold: 695, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+  // [녹광석 보관실 독 계열] Lv.26 ~ Lv.30
+  verdant_zombie_lv26: { name: '녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', r: 22, pattern: 'melee', isBoss: false, lv: 26, hp: 4950, atk: 278, def: 150, spd: 103, exp: 1340, gold: 830, element: 'poison', elixirChance: 0.2, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+  verdant_zombie_lv27: { name: '강화 녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', r: 23, pattern: 'melee', isBoss: false, lv: 27, hp: 5400, atk: 285, def: 157, spd: 106, exp: 1460, gold: 900, element: 'poison', elixirChance: 0.2, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+  verdant_zombie_mutated_lv28: { name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', r: 24, pattern: 'heavy_slam', isBoss: false, lv: 28, hp: 5880, atk: 292, def: 164, spd: 111, exp: 1600, gold: 990, element: 'poison', elixirChance: 0.2, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
+  verdant_zombie_eroded_lv29: { name: '침식된 녹광 좀비', kind: 'verdant_zombie_eroded', faction: 'technoria_verdant', r: 25, pattern: 'heavy_slam', isBoss: false, lv: 29, hp: 6400, atk: 300, def: 171, spd: 115, exp: 1775, gold: 1100, element: 'poison', elixirChance: 0.2, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
+  boss_abomination: { name: '고대의 인간이었으나 녹광석에 완전히 침식된 베놈 어보미네이션', kind: 'boss_abomination', faction: 'technoria_verdant', bossType: 'abomination', r: 40, pattern: 'abomination_boss', isBoss: true, enraged: false, patternCd: 5, lv: 30, hp: 74000, atk: 368, def: 215, spd: 126, exp: 5460, gold: 4800, element: 'poison', elixirChance: 0.5, drop: 'potion_elixir', bonusDrops: [{ item: 'abomination_emblem', chance: 0.3 }, { item: 'abomination_pendant', chance: 0.1 }] },
 
-  m_tr1_1: { lv: 24, hp: 4375, atk: 310, def: 142, spd: 132, exp: 1124, gold: 700, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
-  m_tr1_2: { lv: 24, hp: 4430, atk: 312, def: 142, spd: 134, exp: 1124, gold: 700, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
-  m_tr1_3: { lv: 24, hp: 4480, atk: 314, def: 143, spd: 130, exp: 1139, gold: 710, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
-
-  m_tr2_1: { lv: 24, hp: 4430, atk: 312, def: 142, spd: 132, exp: 1124, gold: 700, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
-  m_tr2_2: { lv: 24, hp: 4480, atk: 314, def: 143, spd: 134, exp: 1129, gold: 705, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
-  m_tr2_3: { lv: 24, hp: 4265, atk: 307, def: 140, spd: 132, exp: 1139, gold: 710, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
-
-  boss_hemodrone: {
-    lv: 25, hp: 64600, atk: 455, def: 225, spd: 134, exp: 3360, gold: 2900,
-    element: 'steel', elixirChance: 0.50, drop: 'potion_elixir',
-    bonusDrops: [{ item: 'hemodrone_emblem', chance: 0.30 }, { item: 'hemodrone_mask', chance: 0.10 }]
-  },
-
-  m_ov1_1: { lv: 26, hp: 5345, atk: 344, def: 158, spd: 102, exp: 1323, gold: 820, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
-  m_ov1_2: { lv: 26, hp: 5420, atk: 346, def: 158, spd: 104, exp: 1344, gold: 830, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
-  m_ov1_3: { lv: 27, hp: 6280, atk: 372, def: 171, spd: 106, exp: 1449, gold: 890, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
-  m_ov1_4: { lv: 27, hp: 6355, atk: 374, def: 172, spd: 106, exp: 1460, gold: 900, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
-
-  m_ov2_1: { lv: 27, hp: 6210, atk: 370, def: 170, spd: 106, exp: 1460, gold: 900, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
-  m_ov2_2: { lv: 28, hp: 7650, atk: 408, def: 190, spd: 110, exp: 1586, gold: 980, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
-  m_ov2_3: { lv: 28, hp: 7740, atk: 408, def: 190, spd: 112, exp: 1606, gold: 995, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
-
-  m_ov3_1: { lv: 28, hp: 7650, atk: 408, def: 190, spd: 112, exp: 1596, gold: 990, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
-  m_ov3_2: { lv: 29, hp: 9215, atk: 439, def: 206, spd: 114, exp: 1764, gold: 1090, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
-  m_ov3_3: { lv: 29, hp: 8785, atk: 433, def: 203, spd: 116, exp: 1785, gold: 1110, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
-  m_ov3_4: { lv: 29, hp: 8890, atk: 435, def: 204, spd: 115, exp: 1774, gold: 1100, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
-
-  boss_abomination: {
-    lv: 30, hp: 118800, atk: 610, def: 290, spd: 126, exp: 5460, gold: 4800,
-    element: 'poison', elixirChance: 0.50, drop: 'potion_elixir',
-    bonusDrops: [{ item: 'abomination_emblem', chance: 0.30 }, { item: 'abomination_pendant', chance: 0.10 }]
-  },
-
-  m_gr1_1: { lv: 31, hp: 11680, atk: 489, def: 230, spd: 104, exp: 2152, gold: 1320, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
-  m_gr1_2: { lv: 31, hp: 11140, atk: 484, def: 226, spd: 106, exp: 2184, gold: 1340, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
-  m_gr1_3: { lv: 31, hp: 11275, atk: 484, def: 227, spd: 104, exp: 2194, gold: 1350, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
-
-  m_gr2_1: { lv: 31, hp: 11140, atk: 484, def: 226, spd: 105, exp: 2184, gold: 1340, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
-  m_gr2_2: { lv: 32, hp: 13410, atk: 522, def: 247, spd: 108, exp: 2436, gold: 1490, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
-  m_gr2_3: { lv: 32, hp: 13570, atk: 524, def: 248, spd: 108, exp: 2468, gold: 1510, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
-  m_gr2_4: { lv: 32, hp: 13735, atk: 526, def: 249, spd: 108, exp: 2457, gold: 1500, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
-
-  m_gr3_1: { lv: 32, hp: 13410, atk: 522, def: 247, spd: 108, exp: 2468, gold: 1510, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
-  m_gr3_2: { lv: 33, hp: 16130, atk: 566, def: 268, spd: 112, exp: 2782, gold: 1710, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
-  m_gr3_3: { lv: 33, hp: 16325, atk: 568, def: 269, spd: 112, exp: 2824, gold: 1740, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
-  m_gr3_4: { lv: 33, hp: 16515, atk: 569, def: 270, spd: 112, exp: 2804, gold: 1725, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
-
-
-  m_tr_5: { lv: 20, hp: 2770, atk: 238, def: 109, spd: 97,  exp: 808,  gold: 495, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
-  m_tr_6: { lv: 21, hp: 3130, atk: 256, def: 118, spd: 99,  exp: 866,  gold: 535, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
-  m_tr_7: { lv: 22, hp: 3520, atk: 273, def: 126, spd: 101, exp: 929,  gold: 575, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
-  m_tr_8: { lv: 22, hp: 3365, atk: 267, def: 122, spd: 102, exp: 940,  gold: 585, element: 'steel', elixirChance: 0.15, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
-
-  m_tc_5: { lv: 22, hp: 3440, atk: 270, def: 124, spd: 102, exp: 950,  gold: 595, element: 'steel', elixirChance: 0.15,  drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
-  m_tc_6: { lv: 23, hp: 3870, atk: 291, def: 133, spd: 128, exp: 1040,  gold: 650, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
-  m_tc_7: { lv: 24, hp: 4480, atk: 314, def: 143, spd: 132, exp: 1118, gold: 700, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
-
-  m_tr1_4: { lv: 24, hp: 4265, atk: 307, def: 140, spd: 132, exp: 1129, gold: 705, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
-  m_tr1_5: { lv: 24, hp: 4330, atk: 309, def: 141, spd: 134, exp: 1139, gold: 710, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
-
-  m_tr2_4: { lv: 24, hp: 4330, atk: 309, def: 141, spd: 132, exp: 1126, gold: 702, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
-  m_tr2_5: { lv: 24, hp: 4375, atk: 310, def: 142, spd: 133, exp: 1134, gold: 708, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
-  m_tr2_6: { lv: 24, hp: 4430, atk: 312, def: 142, spd: 134, exp: 1144, gold: 712, element: 'steel', elixirChance: 0.175, drop: 'potion_elixir', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
-
-  m_ov1_5: { lv: 26, hp: 5285, atk: 343, def: 157, spd: 103, exp: 1334, gold: 825, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
-  m_ov1_6: { lv: 26, hp: 5345, atk: 344, def: 158, spd: 104, exp: 1349, gold: 835, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
-  m_ov1_7: { lv: 27, hp: 6210, atk: 370, def: 170, spd: 106, exp: 1454, gold: 895, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
-  m_ov1_8: { lv: 27, hp: 6280, atk: 372, def: 171, spd: 107, exp: 1465, gold: 905, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
-
-  m_ov2_4: { lv: 27, hp: 6055, atk: 368, def: 169, spd: 106, exp: 1462, gold: 902, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
-  m_ov2_5: { lv: 27, hp: 6140, atk: 370, def: 170, spd: 107, exp: 1470, gold: 908, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
-  m_ov2_6: { lv: 28, hp: 7560, atk: 406, def: 189, spd: 111, exp: 1591, gold: 985, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
-  m_ov2_7: { lv: 28, hp: 7650, atk: 408, def: 190, spd: 111, exp: 1601, gold: 992, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
-  m_ov2_8: { lv: 28, hp: 7740, atk: 408, def: 190, spd: 112, exp: 1612, gold: 1000, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
-
-  m_ov3_5: { lv: 28, hp: 7560, atk: 406, def: 189, spd: 112, exp: 1601, gold: 992, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
-  m_ov3_6: { lv: 28, hp: 7650, atk: 408, def: 190, spd: 112, exp: 1612, gold: 998, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
-  m_ov3_7: { lv: 29, hp: 9215, atk: 439, def: 206, spd: 115, exp: 1769, gold: 1095, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
-  m_ov3_8: { lv: 29, hp: 8785, atk: 433, def: 203, spd: 116, exp: 1790, gold: 1115, element: 'poison', elixirChance: 0.20, drop: 'potion_elixir', bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
-
-  m_gr1_4: { lv: 31, hp: 11410, atk: 486, def: 228, spd: 105, exp: 2168, gold: 1330, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
-  m_gr1_5: { lv: 31, hp: 11545, atk: 488, def: 229, spd: 105, exp: 2189, gold: 1345, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
-  m_gr1_6: { lv: 31, hp: 11680, atk: 489, def: 230, spd: 106, exp: 2200, gold: 1355, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
-  m_gr1_7: { lv: 31, hp: 11140, atk: 484, def: 226, spd: 106, exp: 2210, gold: 1360, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
-
-  m_gr2_5: { lv: 31, hp: 11680, atk: 489, def: 230, spd: 105, exp: 2194, gold: 1350, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
-  m_gr2_6: { lv: 31, hp: 11140, atk: 484, def: 226, spd: 106, exp: 2205, gold: 1358, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
-  m_gr2_7: { lv: 32, hp: 13410, atk: 522, def: 247, spd: 108, exp: 2446, gold: 1495, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
-  m_gr2_8: { lv: 32, hp: 13570, atk: 524, def: 248, spd: 109, exp: 2478, gold: 1515, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
-
-  m_gr3_5: { lv: 32, hp: 13250, atk: 522, def: 246, spd: 108, exp: 2462, gold: 1505, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
-  m_gr3_6: { lv: 33, hp: 15930, atk: 564, def: 267, spd: 112, exp: 2814, gold: 1730, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
-
-  boss_agg_d0: {
-    lv: 35, hp: 228000, atk: 820, def: 380, spd: 0, exp: 9975, gold: 8800,
-    element: 'steel', elixirChance: 0.50, drop: 'potion_elixir',
-    bonusDrops: [
-      { item: 'aggd0_emblem', chance: 0.30 },
-      { item: 'aggd0_breaker', chance: 0.05 },
-      { item: 'aggd0_reinforced_armor', chance: 0.05 },
-      { item: 'aggd0_gear_ring', chance: 0.05 }
-    ]
-  },
-  boss_agg_d0_right_arm: {
-    lv: 34, hp: 57000, atk: 760, def: 340, spd: 0, exp: 0, gold: 0,
-    element: 'steel', noReward: true, drop: null, bonusDrops: []
-  },
-  boss_agg_d0_left_arm: {
-    lv: 34, hp: 57000, atk: 760, def: 340, spd: 0, exp: 0, gold: 0,
-    element: 'steel', noReward: true, drop: null, bonusDrops: []
-  }
+  // [골렘 제조실 & 발전소 통제실] Lv.31 ~ Lv.35
+  agg_d1: { name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', r: 25, pattern: 'heavy_slam', isBoss: false, lv: 31, hp: 7500, atk: 362, def: 185, spd: 105, exp: 2190, gold: 1345, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
+  agg_d2: { name: 'AGG-D2', kind: 'agg_d2', faction: 'technoria_golem', r: 26, pattern: 'heavy_slam', isBoss: false, lv: 32, hp: 8150, atk: 372, def: 193, spd: 108, exp: 2460, gold: 1505, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
+  agg_d3: { name: 'AGG-D3', kind: 'agg_d3', faction: 'technoria_golem', r: 27, pattern: 'heavy_slam', isBoss: false, lv: 33, hp: 8850, atk: 382, def: 201, spd: 112, exp: 2805, gold: 1725, element: 'steel', elixirChance: 0.225, drop: 'potion_elixir', bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+  boss_agg_d0: { name: '테크노리아를 수호하는 고대의 거대 골렘 AGG-D0', kind: 'boss_agg_d0', faction: 'technoria_golem', bossType: 'agg_d0', r: 118, pattern: 'agg_d0_boss', isBoss: true, stationary: true, noKnockback: true, invincible: true, phase: 1, enraged: false, patternCd: 4.5, rockTimer: 10, lv: 35, hp: 115000, atk: 470, def: 250, spd: 0, exp: 9975, gold: 8800, element: 'steel', elixirChance: 0.5, drop: 'potion_elixir', bonusDrops: [{ item: 'aggd0_emblem', chance: 0.3 }, { item: 'aggd0_breaker', chance: 0.05 }, { item: 'aggd0_reinforced_armor', chance: 0.05 }, { item: 'aggd0_gear_ring', chance: 0.05 }] },
+  boss_agg_d0_arm: { name: 'AGG-D0의 왼팔', kind: 'boss_agg_d0_arm_left', faction: 'technoria_golem', bossPartOf: 'boss_agg_d0', armSide: 'left', r: 68, pattern: 'arm', isBoss: false, stationary: true, noKnockback: true, lv: 34, hp: 32000, atk: 455, def: 230, spd: 0, exp: 0, gold: 0, element: 'steel', noReward: true, drop: 'potion_hp', bonusDrops: [] }
 };
 
+// 구버전 호환용 별칭
+const TECHNORIA_MONSTER_STATS = {};
+
+// 테크노리아 맵별 몬스터 스폰 배치 목록 (원형 템플릿 참조 + 개체별 예외 오버라이드)
 function getTechnoriaMonsterSpawns() {
   return [
-    // 유적지로 향하는 길 (3000 x 600 — 8마리, 양끝 포탈 x=75 / x=2925에서 최소 320px 이격)
-    { id: 'm_tr_1', name: '기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_road', x: 460, y: 280, animPhase: 0.2, r: 21, pattern: 'melee', isBoss: false },
-    { id: 'm_tr_5', name: '기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_road', x: 780, y: 360, animPhase: 0.9, r: 21, pattern: 'melee', isBoss: false },
-    { id: 'm_tr_2', name: '강화 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_road', x: 1120, y: 245, animPhase: 1.5, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr_6', name: '강화 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_road', x: 1460, y: 365, animPhase: 2.1, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr_3', name: '강화 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_road', x: 1800, y: 255, animPhase: 2.8, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr_7', name: '중장갑 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_road', x: 2140, y: 350, animPhase: 3.4, r: 23, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_tr_4', name: '중장갑 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_road', x: 2420, y: 250, animPhase: 4.0, r: 23, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_tr_8', name: '중장갑 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_road', x: 2600, y: 370, animPhase: 4.7, r: 23, pattern: 'heavy_slam', isBoss: false },
+    // [technoria_ruins_road]
+    { id: 'm_tr_1', template: 'mech_slime_lv20', zone: 'technoria_ruins_road', x: 460, y: 280, animPhase: 0.2 },
+    { id: 'm_tr_5', template: 'mech_slime_lv20', zone: 'technoria_ruins_road', x: 780, y: 360, animPhase: 0.9, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+    { id: 'm_tr_2', template: 'mech_slime_lv21', zone: 'technoria_ruins_road', x: 1120, y: 245, animPhase: 1.5, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+    { id: 'm_tr_6', template: 'mech_slime_lv21', zone: 'technoria_ruins_road', x: 1460, y: 365, animPhase: 2.1 },
+    { id: 'm_tr_3', template: 'mech_slime_lv21', zone: 'technoria_ruins_road', x: 1800, y: 255, animPhase: 2.8 },
+    { id: 'm_tr_7', template: 'mech_slime_lv22', zone: 'technoria_ruins_road', x: 2140, y: 350, animPhase: 3.4 },
+    { id: 'm_tr_4', template: 'mech_slime_lv22', zone: 'technoria_ruins_road', x: 2420, y: 250, animPhase: 4 },
+    { id: 'm_tr_8', template: 'mech_slime_lv22', zone: 'technoria_ruins_road', x: 2600, y: 370, animPhase: 4.7, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
 
-    // 유적지 중앙지 (1350 x 900 — 7마리, 5개 포탈 모두에서 최소 245px 이격)
-    { id: 'm_tc_1', name: '중장갑 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_center', x: 260, y: 170, animPhase: 0.4, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tc_5', name: '중장갑 기계 슬라임', kind: 'mech_slime', faction: 'technoria_mech', zone: 'technoria_ruins_center', x: 260, y: 740, animPhase: 1.0, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tc_2', name: '메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_center', x: 675, y: 155, animPhase: 1.7, r: 21, pattern: 'melee', isBoss: false },
-    { id: 'm_tc_3', name: '메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_center', x: 675, y: 745, animPhase: 2.4, r: 21, pattern: 'melee', isBoss: false },
-    { id: 'm_tc_6', name: '메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_center', x: 960, y: 155, animPhase: 3.1, r: 21, pattern: 'melee', isBoss: false },
-    { id: 'm_tc_4', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_center', x: 960, y: 745, animPhase: 3.8, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tc_7', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_center', x: 350, y: 455, animPhase: 4.5, r: 22, pattern: 'melee', isBoss: false },
+    // [technoria_ruins_center]
+    { id: 'm_tc_1', template: 'mech_slime_lv22', zone: 'technoria_ruins_center', x: 260, y: 170, animPhase: 0.4, r: 22, pattern: 'melee', bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_plate', chance: 0.01 }] },
+    { id: 'm_tc_5', template: 'mech_slime_lv22', zone: 'technoria_ruins_center', x: 260, y: 740, animPhase: 1, r: 22, pattern: 'melee' },
+    { id: 'm_tc_2', template: 'mech_mosquito_lv23', zone: 'technoria_ruins_center', x: 675, y: 155, animPhase: 1.7 },
+    { id: 'm_tc_3', template: 'mech_mosquito_lv23', zone: 'technoria_ruins_center', x: 675, y: 745, animPhase: 2.4, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tc_6', template: 'mech_mosquito_lv23', zone: 'technoria_ruins_center', x: 960, y: 155, animPhase: 3.1 },
+    { id: 'm_tc_4', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_center', x: 960, y: 745, animPhase: 3.8 },
+    { id: 'm_tc_7', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_center', x: 350, y: 455, animPhase: 4.5 },
 
-    // 유적지 방 01 (900 x 900 — 5마리, 하단 포탈 y=825에서 최소 260px 이격)
-    { id: 'm_tr1_1', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_1', x: 240, y: 540, animPhase: 0.4, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr1_2', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_1', x: 660, y: 540, animPhase: 1.4, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr1_3', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_1', x: 450, y: 430, animPhase: 2.4, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr1_4', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_1', x: 260, y: 220, animPhase: 3.4, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr1_5', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_1', x: 640, y: 220, animPhase: 4.3, r: 22, pattern: 'melee', isBoss: false },
+    // [technoria_ruins_room_1]
+    { id: 'm_tr1_1', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 240, y: 540, animPhase: 0.4, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tr1_2', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 660, y: 540, animPhase: 1.4, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
+    { id: 'm_tr1_3', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 450, y: 430, animPhase: 2.4 },
+    { id: 'm_tr1_4', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 260, y: 220, animPhase: 3.4, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tr1_5', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_1', x: 640, y: 220, animPhase: 4.3, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
 
-    // 유적지 방 02 (1400 x 700 — 6마리, 우상단 포탈 (1310, 120)에서 최소 260px 이격)
-    { id: 'm_tr2_1', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_2', x: 340, y: 220, animPhase: 0.5, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr2_4', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_2', x: 380, y: 510, animPhase: 1.3, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr2_2', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_2', x: 690, y: 240, animPhase: 2.1, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr2_5', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_2', x: 710, y: 510, animPhase: 2.9, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr2_3', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_2', x: 1020, y: 290, animPhase: 3.7, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_tr2_6', name: '고속 메카닉 모스키토', kind: 'mech_mosquito', faction: 'technoria_mech', zone: 'technoria_ruins_room_2', x: 1120, y: 520, animPhase: 4.5, r: 22, pattern: 'melee', isBoss: false },
+    // [technoria_ruins_room_2]
+    { id: 'm_tr2_1', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 340, y: 220, animPhase: 0.5 },
+    { id: 'm_tr2_4', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 380, y: 510, animPhase: 1.3 },
+    { id: 'm_tr2_2', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 690, y: 240, animPhase: 2.1, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tr2_5', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 710, y: 510, animPhase: 2.9, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_blade', chance: 0.01 }] },
+    { id: 'm_tr2_3', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 1020, y: 290, animPhase: 3.7, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
+    { id: 'm_tr2_6', template: 'mech_mosquito_lv24', zone: 'technoria_ruins_room_2', x: 1120, y: 520, animPhase: 4.5, bonusDrops: [{ item: 'ancient_part', chance: 0.05 }, { item: 'machine_core_ring', chance: 0.01 }] },
 
-    // 유적지 방 03 — 보스 헤모드론 퀸 (900 x 1350, 포탈 (825, 675)에서 375px 이격)
-    { id: 'boss_hemodrone', name: '고대의 기술을 흡수하고 자란 헤모드론 퀸', kind: 'boss_hemodrone', faction: 'technoria_mech', bossType: 'hemodrone', zone: 'technoria_ruins_room_3', x: 450, y: 620, animPhase: 0, r: 38, pattern: 'hemodrone_boss', isBoss: true, enraged: false, patternCd: 5.0 },
+    // [technoria_ruins_room_3]
+    { id: 'boss_hemodrone', template: 'boss_hemodrone', zone: 'technoria_ruins_room_3', x: 450, y: 620, animPhase: 0 },
 
-    // 녹광석 보관실 01 (900 x 1800 — 8마리, 우하단 포탈 (790, 1700)에서 최소 300px 이격)
-    { id: 'm_ov1_1', name: '녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_1', x: 300, y: 1480, animPhase: 0.3, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_ov1_5', name: '녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_1', x: 560, y: 1290, animPhase: 0.9, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_ov1_2', name: '녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_1', x: 290, y: 1100, animPhase: 1.5, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_ov1_6', name: '녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_1', x: 460, y: 920, animPhase: 2.1, r: 22, pattern: 'melee', isBoss: false },
-    { id: 'm_ov1_3', name: '강화 녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_1', x: 320, y: 740, animPhase: 2.8, r: 23, pattern: 'melee', isBoss: false },
-    { id: 'm_ov1_7', name: '강화 녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_1', x: 610, y: 580, animPhase: 3.4, r: 23, pattern: 'melee', isBoss: false },
-    { id: 'm_ov1_4', name: '강화 녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_1', x: 420, y: 390, animPhase: 4.0, r: 23, pattern: 'melee', isBoss: false },
-    { id: 'm_ov1_8', name: '강화 녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_1', x: 640, y: 240, animPhase: 4.6, r: 23, pattern: 'melee', isBoss: false },
+    // [technoria_ore_vault_1]
+    { id: 'm_ov1_1', template: 'verdant_zombie_lv26', zone: 'technoria_ore_vault_1', x: 300, y: 1480, animPhase: 0.3, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+    { id: 'm_ov1_5', template: 'verdant_zombie_lv26', zone: 'technoria_ore_vault_1', x: 560, y: 1290, animPhase: 0.9 },
+    { id: 'm_ov1_2', template: 'verdant_zombie_lv26', zone: 'technoria_ore_vault_1', x: 290, y: 1100, animPhase: 1.5 },
+    { id: 'm_ov1_6', template: 'verdant_zombie_lv26', zone: 'technoria_ore_vault_1', x: 460, y: 920, animPhase: 2.1, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
+    { id: 'm_ov1_3', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_1', x: 320, y: 740, animPhase: 2.8, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
+    { id: 'm_ov1_7', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_1', x: 610, y: 580, animPhase: 3.4 },
+    { id: 'm_ov1_4', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_1', x: 420, y: 390, animPhase: 4 },
+    { id: 'm_ov1_8', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_1', x: 640, y: 240, animPhase: 4.6, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
 
-    // 녹광석 보관실 02 (900 x 1800 — 8마리, 우상단 포탈 (790, 115)에서 최소 300px 이격)
-    { id: 'm_ov2_1', name: '강화 녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_2', x: 340, y: 380, animPhase: 0.4, r: 23, pattern: 'melee', isBoss: false },
-    { id: 'm_ov2_4', name: '강화 녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_2', x: 640, y: 460, animPhase: 1.0, r: 23, pattern: 'melee', isBoss: false },
-    { id: 'm_ov2_5', name: '강화 녹광 좀비', kind: 'verdant_zombie', faction: 'technoria_verdant', zone: 'technoria_ore_vault_2', x: 320, y: 680, animPhase: 1.6, r: 23, pattern: 'melee', isBoss: false },
-    { id: 'm_ov2_2', name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', zone: 'technoria_ore_vault_2', x: 590, y: 840, animPhase: 2.2, r: 24, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov2_6', name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', zone: 'technoria_ore_vault_2', x: 480, y: 1030, animPhase: 2.8, r: 24, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov2_3', name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', zone: 'technoria_ore_vault_2', x: 330, y: 1240, animPhase: 3.5, r: 24, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov2_7', name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', zone: 'technoria_ore_vault_2', x: 620, y: 1380, animPhase: 4.1, r: 24, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov2_8', name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', zone: 'technoria_ore_vault_2', x: 580, y: 1580, animPhase: 4.7, r: 24, pattern: 'heavy_slam', isBoss: false },
+    // [technoria_ore_vault_2]
+    { id: 'm_ov2_1', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_2', x: 340, y: 380, animPhase: 0.4, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov2_4', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_2', x: 640, y: 460, animPhase: 1, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_amulet', chance: 0.01 }] },
+    { id: 'm_ov2_5', template: 'verdant_zombie_lv27', zone: 'technoria_ore_vault_2', x: 320, y: 680, animPhase: 1.6 },
+    { id: 'm_ov2_2', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 590, y: 840, animPhase: 2.2 },
+    { id: 'm_ov2_6', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 480, y: 1030, animPhase: 2.8, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov2_3', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 330, y: 1240, animPhase: 3.5, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+    { id: 'm_ov2_7', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 620, y: 1380, animPhase: 4.1 },
+    { id: 'm_ov2_8', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_2', x: 580, y: 1580, animPhase: 4.7, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
 
-    // 녹광석 보관실 03 (900 x 1800 — 8마리, 우측 중앙 포탈 (825, 900)에서 최소 290px 이격)
-    { id: 'm_ov3_1', name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', zone: 'technoria_ore_vault_3', x: 450, y: 240, animPhase: 0.4, r: 24, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov3_5', name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', zone: 'technoria_ore_vault_3', x: 610, y: 450, animPhase: 1.0, r: 24, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov3_6', name: '변형된 녹광 좀비', kind: 'verdant_zombie_mutated', faction: 'technoria_verdant', zone: 'technoria_ore_vault_3', x: 340, y: 660, animPhase: 1.6, r: 24, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov3_2', name: '침식된 녹광 좀비', kind: 'verdant_zombie_eroded', faction: 'technoria_verdant', zone: 'technoria_ore_vault_3', x: 310, y: 900, animPhase: 2.2, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov3_3', name: '침식된 녹광 좀비', kind: 'verdant_zombie_eroded', faction: 'technoria_verdant', zone: 'technoria_ore_vault_3', x: 360, y: 1140, animPhase: 2.9, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov3_7', name: '침식된 녹광 좀비', kind: 'verdant_zombie_eroded', faction: 'technoria_verdant', zone: 'technoria_ore_vault_3', x: 620, y: 1280, animPhase: 3.5, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov3_4', name: '침식된 녹광 좀비', kind: 'verdant_zombie_eroded', faction: 'technoria_verdant', zone: 'technoria_ore_vault_3', x: 440, y: 1470, animPhase: 4.1, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_ov3_8', name: '침식된 녹광 좀비', kind: 'verdant_zombie_eroded', faction: 'technoria_verdant', zone: 'technoria_ore_vault_3', x: 610, y: 1620, animPhase: 4.7, r: 25, pattern: 'heavy_slam', isBoss: false },
+    // [technoria_ore_vault_3]
+    { id: 'm_ov3_1', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_3', x: 450, y: 240, animPhase: 0.4, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov3_5', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_3', x: 610, y: 450, animPhase: 1 },
+    { id: 'm_ov3_6', template: 'verdant_zombie_mutated_lv28', zone: 'technoria_ore_vault_3', x: 340, y: 660, animPhase: 1.6, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+    { id: 'm_ov3_2', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 310, y: 900, animPhase: 2.2 },
+    { id: 'm_ov3_3', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 360, y: 1140, animPhase: 2.9, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_scythe', chance: 0.01 }] },
+    { id: 'm_ov3_7', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 620, y: 1280, animPhase: 3.5, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov3_4', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 440, y: 1470, animPhase: 4.1, bonusDrops: [{ item: 'verdant_ore', chance: 0.05 }, { item: 'verdant_robe', chance: 0.01 }] },
+    { id: 'm_ov3_8', template: 'verdant_zombie_eroded_lv29', zone: 'technoria_ore_vault_3', x: 610, y: 1620, animPhase: 4.7 },
 
-    // 고대의 장치들로 둘러싸인 통로 — 보스 베놈 어보미네이션 (2000 x 800)
-    { id: 'boss_abomination', name: '고대의 인간이었으나 녹광석에 완전히 침식된 베놈 어보미네이션', kind: 'boss_abomination', faction: 'technoria_verdant', bossType: 'abomination', zone: 'technoria_device_corridor', x: 1120, y: 400, animPhase: 0, r: 40, pattern: 'abomination_boss', isBoss: true, enraged: false, patternCd: 5.0 },
+    // [technoria_device_corridor]
+    { id: 'boss_abomination', template: 'boss_abomination', zone: 'technoria_device_corridor', x: 1120, y: 400, animPhase: 0 },
 
-    // 골렘 제조실 01 (900 x 1800 — 7마리, 좌하단 포탈 (105, 1700)에서 최소 300px 이격)
-    { id: 'm_gr1_1', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_1', x: 560, y: 1480, animPhase: 0.4, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr1_4', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_1', x: 260, y: 1280, animPhase: 1.1, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr1_2', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_1', x: 620, y: 1060, animPhase: 1.8, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr1_5', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_1', x: 280, y: 840, animPhase: 2.5, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr1_6', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_1', x: 620, y: 660, animPhase: 3.2, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr1_3', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_1', x: 290, y: 440, animPhase: 3.9, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr1_7', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_1', x: 620, y: 340, animPhase: 4.5, r: 25, pattern: 'heavy_slam', isBoss: false },
+    // [technoria_golem_room_1]
+    { id: 'm_gr1_1', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 560, y: 1480, animPhase: 0.4 },
+    { id: 'm_gr1_4', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 260, y: 1280, animPhase: 1.1 },
+    { id: 'm_gr1_2', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 620, y: 1060, animPhase: 1.8, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr1_5', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 280, y: 840, animPhase: 2.5, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr1_6', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 620, y: 660, animPhase: 3.2, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr1_3', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 290, y: 440, animPhase: 3.9, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr1_7', template: 'agg_d1', zone: 'technoria_golem_room_1', x: 620, y: 340, animPhase: 4.5 },
 
-    // 골렘 제조실 02 (900 x 1800 — 8마리, 좌상단 포탈 (105, 115)에서 최소 300px 이격)
-    { id: 'm_gr2_1', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_2', x: 560, y: 340, animPhase: 0.4, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr2_5', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_2', x: 270, y: 520, animPhase: 1.0, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr2_6', name: 'AGG-D1', kind: 'agg_d1', faction: 'technoria_golem', zone: 'technoria_golem_room_2', x: 620, y: 700, animPhase: 1.6, r: 25, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr2_2', name: 'AGG-D2', kind: 'agg_d2', faction: 'technoria_golem', zone: 'technoria_golem_room_2', x: 290, y: 890, animPhase: 2.2, r: 26, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr2_3', name: 'AGG-D2', kind: 'agg_d2', faction: 'technoria_golem', zone: 'technoria_golem_room_2', x: 610, y: 1060, animPhase: 2.8, r: 26, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr2_7', name: 'AGG-D2', kind: 'agg_d2', faction: 'technoria_golem', zone: 'technoria_golem_room_2', x: 280, y: 1240, animPhase: 3.4, r: 26, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr2_4', name: 'AGG-D2', kind: 'agg_d2', faction: 'technoria_golem', zone: 'technoria_golem_room_2', x: 620, y: 1410, animPhase: 4.0, r: 26, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr2_8', name: 'AGG-D2', kind: 'agg_d2', faction: 'technoria_golem', zone: 'technoria_golem_room_2', x: 270, y: 1580, animPhase: 4.6, r: 26, pattern: 'heavy_slam', isBoss: false },
+    // [technoria_golem_room_2]
+    { id: 'm_gr2_1', template: 'agg_d1', zone: 'technoria_golem_room_2', x: 560, y: 340, animPhase: 0.4, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr2_5', template: 'agg_d1', zone: 'technoria_golem_room_2', x: 270, y: 520, animPhase: 1 },
+    { id: 'm_gr2_6', template: 'agg_d1', zone: 'technoria_golem_room_2', x: 620, y: 700, animPhase: 1.6, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr2_2', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 290, y: 890, animPhase: 2.2 },
+    { id: 'm_gr2_3', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 610, y: 1060, animPhase: 2.8, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr2_7', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 280, y: 1240, animPhase: 3.4, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr2_4', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 620, y: 1410, animPhase: 4, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_armor', chance: 0.01 }] },
+    { id: 'm_gr2_8', template: 'agg_d2', zone: 'technoria_golem_room_2', x: 270, y: 1580, animPhase: 4.6 },
 
-    // 골렘 제조실 03 (1400 x 700 — 6마리, 좌측 포탈 (75, 350)에서 최소 310px 이격)
-    { id: 'm_gr3_1', name: 'AGG-D2', kind: 'agg_d2', faction: 'technoria_golem', zone: 'technoria_golem_room_3', x: 400, y: 240, animPhase: 0.5, r: 26, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr3_5', name: 'AGG-D2', kind: 'agg_d2', faction: 'technoria_golem', zone: 'technoria_golem_room_3', x: 420, y: 490, animPhase: 1.3, r: 26, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr3_2', name: 'AGG-D3', kind: 'agg_d3', faction: 'technoria_golem', zone: 'technoria_golem_room_3', x: 740, y: 215, animPhase: 2.1, r: 27, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr3_3', name: 'AGG-D3', kind: 'agg_d3', faction: 'technoria_golem', zone: 'technoria_golem_room_3', x: 740, y: 495, animPhase: 2.9, r: 27, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr3_4', name: 'AGG-D3', kind: 'agg_d3', faction: 'technoria_golem', zone: 'technoria_golem_room_3', x: 1060, y: 250, animPhase: 3.7, r: 27, pattern: 'heavy_slam', isBoss: false },
-    { id: 'm_gr3_6', name: 'AGG-D3', kind: 'agg_d3', faction: 'technoria_golem', zone: 'technoria_golem_room_3', x: 1080, y: 480, animPhase: 4.5, r: 27, pattern: 'heavy_slam', isBoss: false },
+    // [technoria_golem_room_3]
+    { id: 'm_gr3_1', template: 'agg_d2', zone: 'technoria_golem_room_3', x: 400, y: 240, animPhase: 0.5 },
+    { id: 'm_gr3_5', template: 'agg_d2', zone: 'technoria_golem_room_3', x: 420, y: 490, animPhase: 1.3, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr3_2', template: 'agg_d3', zone: 'technoria_golem_room_3', x: 740, y: 215, animPhase: 2.1 },
+    { id: 'm_gr3_3', template: 'agg_d3', zone: 'technoria_golem_room_3', x: 740, y: 495, animPhase: 2.9, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_core_amulet', chance: 0.01 }] },
+    { id: 'm_gr3_4', template: 'agg_d3', zone: 'technoria_golem_room_3', x: 1060, y: 250, animPhase: 3.7, bonusDrops: [{ item: 'golem_fragment', chance: 0.05 }, { item: 'golem_hammer', chance: 0.01 }] },
+    { id: 'm_gr3_6', template: 'agg_d3', zone: 'technoria_golem_room_3', x: 1080, y: 480, animPhase: 4.5 },
 
-    // 발전소 통제실 — 최종 보스 AGG-D0 (1350 x 900, 초대형 거신 스케일 & 넉백 완전 면역)
-    { id: 'boss_agg_d0', name: '테크노리아를 수호하는 고대의 거대 골렘 AGG-D0', kind: 'boss_agg_d0', faction: 'technoria_golem', bossType: 'agg_d0', zone: 'technoria_control_room', x: 675, y: 230, animPhase: 0, r: 118, pattern: 'agg_d0_boss', isBoss: true, stationary: true, noKnockback: true, invincible: true, phase: 1, enraged: false, patternCd: 4.5, rockTimer: 10.0 },
-    { id: 'boss_agg_d0_left_arm', name: 'AGG-D0의 왼팔', kind: 'boss_agg_d0_arm_left', faction: 'technoria_golem', bossPartOf: 'boss_agg_d0', armSide: 'left', zone: 'technoria_control_room', x: 375, y: 300, animPhase: 0.4, r: 68, pattern: 'arm', isBoss: false, stationary: true, noKnockback: true, noReward: true },
-    { id: 'boss_agg_d0_right_arm', name: 'AGG-D0의 오른팔', kind: 'boss_agg_d0_arm_right', faction: 'technoria_golem', bossPartOf: 'boss_agg_d0', armSide: 'right', zone: 'technoria_control_room', x: 975, y: 300, animPhase: 1.2, r: 68, pattern: 'arm', isBoss: false, stationary: true, noKnockback: true, noReward: true }
+    // [technoria_control_room]
+    { id: 'boss_agg_d0', template: 'boss_agg_d0', zone: 'technoria_control_room', x: 675, y: 230, animPhase: 0 },
+    { id: 'boss_agg_d0_left_arm', template: 'boss_agg_d0_arm', zone: 'technoria_control_room', x: 375, y: 300, animPhase: 0.4 },
+    { id: 'boss_agg_d0_right_arm', template: 'boss_agg_d0_arm', zone: 'technoria_control_room', x: 975, y: 300, animPhase: 1.2, name: 'AGG-D0의 오른팔', kind: 'boss_agg_d0_arm_right', armSide: 'right' }
   ];
 }

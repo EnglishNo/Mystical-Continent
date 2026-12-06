@@ -56,6 +56,7 @@ function createDefaultStoryFlags() {
     beerCaveUnlocked: false,
     piratePathUnlocked: false,
     minatomachiUnlocked: false,
+    minatomachiSeirenTalked: false,
     erikDefeated: false,
     seraphiriaDefeated: false,
     zephyrRingReceived: false,

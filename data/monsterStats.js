@@ -1,146 +1,134 @@
 // ============================================================================
-// [data/monsterStats.js] 신비의 대륙 v2.0 — 몬스터 스탯(체력·공격력·방어력) & 드랍률 전용 설정 모듈
-//  - 개발자가 몬스터의 스탯(lv, hp, atk, def, spd, exp, gold)과 드랍 테이블(drop, bonusDrops)을
-//    한눈에 보고 손쉽게 수정할 수 있도록 스폰 좌표/렌더링 데이터와 완전히 분리한 모듈입니다.
-//  - 일반 몬스터 체력/방어력 밸런스 조정:
-//    * 평타 1~2방에 허무하게 죽지는 않으면서(3~5타 소요),
-//      강공격(Q) + 필살기(R) 연계 시 시원하게 처치되도록 보스를 제외한 일반 몬스터 체력 및 방어력 최적화
+// [data/monsterStats.js] 신비의 대륙 v2.1 — 몬스터 원형 템플릿(Prefab) & 스탯 결합 모듈
+//  - 유니티 프리팹 + 인스펙터 오버라이드 구조:
+//    1) MONSTER_TEMPLATES: 몬스터 종·티어별 기본 외형·패턴·스탯·드랍을 1회만 정의
+//    2) data/monsters.js: 각 맵에는 { id, template, zone, x, y, animPhase }만 배치하고
+//       예외가 필요한 개체만 별도 수치를 오버라이드
+//  - 밸런스 패치 시 템플릿 1줄만 수정하면 해당 템플릿을 쓰는 모든 스폰 개체에 일괄 반영됩니다.
 // ============================================================================
 
-const MONSTER_STAT_TABLE = {
-  // ===========================================================================
-  // [1부 구역 몬스터 스탯] (Lv.1 ~ Lv.12)
-  // ===========================================================================
+const MONSTER_TEMPLATES = {
+  // 1) 집 앞 (emerald_forest) — Lv.1~2
+  slime_meadow: { name: '집 앞 초원 슬라임', kind: 'slime', faction: 'slime', r: 19, pattern: 'melee', isBoss: false, lv: 1, hp: 107, atk: 26, def: 3, spd: 80, exp: 41, gold: 23, drop: 'potion_hp', bonusDrops: [] },
+  slime_blue: { name: '집 앞 푸른 슬라임', kind: 'slime', faction: 'slime', r: 19, pattern: 'melee', isBoss: false, lv: 1, hp: 117, atk: 28, def: 5, spd: 82, exp: 41, gold: 23, drop: 'potion_hp', bonusDrops: [] },
+  slime_king: { name: '집 앞 왕방울 슬라임', kind: 'slime', faction: 'slime', r: 19, pattern: 'melee', isBoss: false, lv: 2, hp: 140, atk: 32, def: 6, spd: 86, exp: 50, gold: 27, drop: 'potion_hp', bonusDrops: [] },
 
-  // 1) 집 앞 (emerald_forest) — 슬라임 5마리 (Lv.1~2)
-  m_s1: { lv: 1, hp: 107, atk: 26, def: 3,  spd: 80,  exp: 41,  gold: 23,  drop: 'potion_hp', bonusDrops: [] },
-  m_s2: { lv: 1, hp: 107, atk: 26, def: 3,  spd: 80,  exp: 41,  gold: 23,  drop: 'potion_hp', bonusDrops: [] },
-  m_s3: { lv: 1, hp: 117, atk: 28, def: 5,  spd: 82,  exp: 41,  gold: 23,  drop: 'potion_hp', bonusDrops: [] },
-  m_s4: { lv: 2, hp: 140, atk: 32, def: 6,  spd: 86,  exp: 50,  gold: 27,  drop: 'potion_hp', bonusDrops: [] },
-  m_s5: { lv: 2, hp: 140, atk: 32, def: 6,  spd: 86,  exp: 50,  gold: 27,  drop: 'potion_hp', bonusDrops: [] },
+  // 2) 고블린 전초기지 1구역 (ancient_ruins) — Lv.3~4
+  goblin_dagger: { name: '고블린 단검 납치병', kind: 'goblin', faction: 'goblin', r: 20, pattern: 'melee', isBoss: false, lv: 3, hp: 235, atk: 46, def: 10, spd: 108, exp: 72, gold: 41, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
+  goblin_archer: { name: '고블린 독화살 궁수', kind: 'goblin_archer', faction: 'goblin', r: 20, pattern: 'ranged_arrow', isBoss: false, lv: 3, hp: 220, atk: 48, def: 9, spd: 102, exp: 77, gold: 43, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
+  goblin_brute: { name: '고블린 중갑 돌격병', kind: 'goblin_brute', faction: 'goblin', r: 22, pattern: 'heavy_slam', isBoss: false, lv: 4, hp: 310, atk: 53, def: 15, spd: 100, exp: 86, gold: 50, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
+  goblin_assassin: { name: '고블린 단검 암살병', kind: 'goblin', faction: 'goblin', r: 20, pattern: 'melee', isBoss: false, lv: 4, hp: 270, atk: 51, def: 12, spd: 115, exp: 81, gold: 47, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
+  goblin_shaman: { name: '고블린 주술사', kind: 'goblin_shaman', faction: 'goblin', r: 20, pattern: 'shaman_bolt', isBoss: false, lv: 4, hp: 255, atk: 54, def: 11, spd: 98, exp: 90, gold: 54, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
 
-  // 2) 고블린 전초기지 1구역 (ancient_ruins) (Lv.3~4)
-  m_g1: { lv: 3, hp: 235, atk: 46, def: 10,  spd: 108, exp: 72,  gold: 41,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
-  m_g2: { lv: 3, hp: 220, atk: 48, def: 9,  spd: 102, exp: 77,  gold: 43,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
-  m_g3: { lv: 4, hp: 310, atk: 53, def: 15, spd: 100, exp: 86,  gold: 50,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
-  m_g4: { lv: 4, hp: 270, atk: 51, def: 12, spd: 115, exp: 81,  gold: 47,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
-  m_g5: { lv: 4, hp: 255, atk: 54, def: 11,  spd: 98,  exp: 90,  gold: 54,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.65 }] },
+  // 3) 고블린 심층 야영지 2구역 (goblin_depths) — Lv.4~5
+  goblin_sniper: { name: '정예 고블린 저격수', kind: 'goblin_archer', faction: 'goblin', r: 20, pattern: 'ranged_arrow', isBoss: false, lv: 4, hp: 295, atk: 55, def: 14, spd: 106, exp: 90, gold: 52, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.7 }] },
+  goblin_high_shaman: { name: '고블린 대주술사', kind: 'goblin_shaman', faction: 'goblin', r: 21, pattern: 'shaman_bolt', isBoss: false, lv: 5, hp: 340, atk: 60, def: 16, spd: 104, exp: 104, gold: 61, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.7 }] },
+  goblin_crusher: { name: '고블린 철퇴 분쇄병', kind: 'goblin_brute', faction: 'goblin', r: 23, pattern: 'heavy_slam', isBoss: false, lv: 5, hp: 395, atk: 64, def: 20, spd: 104, exp: 108, gold: 65, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.7 }] },
+  goblin_captain: { name: '고블린 친위 대장', kind: 'goblin', faction: 'goblin', r: 21, pattern: 'melee', isBoss: false, lv: 5, hp: 365, atk: 62, def: 18, spd: 118, exp: 104, gold: 63, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.7 }] },
 
-  // 3) 고블린 심층 야영지 2구역 (goblin_depths) (Lv.4~5)
-  m_gd1: { lv: 4, hp: 295, atk: 55, def: 14, spd: 106, exp: 90,  gold: 52,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.70 }] },
-  m_gd2: { lv: 5, hp: 340, atk: 60, def: 16, spd: 104, exp: 104, gold: 61,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.70 }] },
-  m_gd3: { lv: 5, hp: 395, atk: 64, def: 20, spd: 104, exp: 108, gold: 65,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.70 }] },
-  m_gd4: { lv: 5, hp: 365, atk: 62, def: 18, spd: 118, exp: 104, gold: 63,  drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.70 }] },
+  // 4) 오크 전투협곡 1구역 (orc_canyon_1) — Lv.6~7
+  orc_axeman: { name: '오크 부족 도끼전사', kind: 'elite_orc', faction: 'orc', r: 24, pattern: 'melee', isBoss: false, lv: 6, hp: 550, atk: 75, def: 26, spd: 105, exp: 135, gold: 81, drop: 'potion_hp', bonusDrops: [{ item: 'guardian_plate', chance: 0.12 }] },
+  orc_berserker: { name: '오크 피의 광전사', kind: 'orc_berserker', faction: 'orc', r: 24, pattern: 'melee', isBoss: false, lv: 6, hp: 520, atk: 80, def: 24, spd: 118, exp: 149, gold: 86, drop: 'potion_hp', bonusDrops: [{ item: 'iron_blade', chance: 0.12 }] },
+  orc_dark_shaman: { name: '오크 흑마술사', kind: 'orc_shaman', faction: 'orc', r: 23, pattern: 'dark_bolt', isBoss: false, lv: 7, hp: 575, atk: 86, def: 28, spd: 100, exp: 162, gold: 99, drop: 'potion_elixir', bonusDrops: [] },
+  orc_juggernaut: { name: '오크 중갑 방패병', kind: 'orc_juggernaut', faction: 'orc', r: 26, pattern: 'heavy_slam', isBoss: false, lv: 7, hp: 670, atk: 84, def: 34, spd: 96, exp: 171, gold: 104, drop: 'potion_hp', bonusDrops: [{ item: 'guardian_plate', chance: 0.14 }] },
 
-  // 4) 오크 전투협곡 1구역 (orc_canyon_1) (Lv.6~7)
-  m_o1: { lv: 6, hp: 550, atk: 75, def: 26, spd: 105, exp: 135, gold: 81,  drop: 'potion_hp',     bonusDrops: [{ item: 'guardian_plate', chance: 0.12 }] },
-  m_o2: { lv: 6, hp: 520, atk: 80, def: 24, spd: 118, exp: 149, gold: 86,  drop: 'potion_hp',     bonusDrops: [{ item: 'iron_blade', chance: 0.12 }] },
-  m_o3: { lv: 7, hp: 575, atk: 86, def: 28, spd: 100, exp: 162, gold: 99,  drop: 'potion_elixir', bonusDrops: [] },
-  m_o4: { lv: 7, hp: 670, atk: 84, def: 34, spd: 96,  exp: 171, gold: 104, drop: 'potion_hp',     bonusDrops: [{ item: 'guardian_plate', chance: 0.14 }] },
+  // 5) 오크 철혈 요새 2구역 (orc_stronghold_2) — Lv.8~9
+  iron_orc_berserker: { name: '철혈 오크 광전사', kind: 'orc_berserker', faction: 'orc', r: 24, pattern: 'melee', isBoss: false, lv: 8, hp: 720, atk: 96, def: 36, spd: 120, exp: 189, gold: 117, drop: 'potion_hp', bonusDrops: [{ item: 'gyro_boots', chance: 0.12 }] },
+  iron_orc_shaman: { name: '철혈 오크 대주술사', kind: 'orc_shaman', faction: 'orc', r: 23, pattern: 'dark_bolt', isBoss: false, lv: 8, hp: 695, atk: 101, def: 35, spd: 102, exp: 198, gold: 122, drop: 'potion_elixir', bonusDrops: [] },
+  orc_steel_crusher: { name: '오크 강철 분쇄자', kind: 'orc_juggernaut', faction: 'orc', r: 27, pattern: 'heavy_slam', isBoss: false, lv: 9, hp: 865, atk: 108, def: 45, spd: 100, exp: 225, gold: 140, drop: 'potion_elixir', bonusDrops: [{ item: 'guardian_plate', chance: 0.15 }] },
+  balrog_guard_captain: { name: '발록 친위 오크대장', kind: 'elite_orc', faction: 'orc', r: 25, pattern: 'melee', isBoss: false, lv: 9, hp: 805, atk: 106, def: 42, spd: 112, exp: 221, gold: 135, drop: 'potion_hp', bonusDrops: [{ item: 'mithril_sword', chance: 0.1 }] },
 
-  // 5) 오크 철혈 요새 2구역 (orc_stronghold_2) (Lv.8~9)
-  m_os1: { lv: 8, hp: 720, atk: 96, def: 36, spd: 120, exp: 189, gold: 117, drop: 'potion_hp',     bonusDrops: [{ item: 'gyro_boots', chance: 0.12 }] },
-  m_os2: { lv: 8, hp: 695, atk: 101, def: 35, spd: 102, exp: 198, gold: 122, drop: 'potion_elixir', bonusDrops: [] },
-  m_os3: { lv: 9, hp: 865, atk: 108, def: 45, spd: 100, exp: 225, gold: 140, drop: 'potion_elixir', bonusDrops: [{ item: 'guardian_plate', chance: 0.15 }] },
-  m_os4: { lv: 9, hp: 805, atk: 106, def: 42, spd: 112, exp: 221, gold: 135, drop: 'potion_hp',     bonusDrops: [{ item: 'mithril_sword', chance: 0.10 }] },
+  // 6) 발록의 제단 (abyssal_altar) — 1부 보스 발록 (Lv.12)
+  boss_balrog: { name: '오크 부족의 대장 발록', kind: 'boss_dragon', faction: 'orc', bossType: 'balrog', r: 42, pattern: 'flame_breath', isBoss: true, enraged: false, patIdx: 0, lv: 12, hp: 9000, atk: 175, def: 105, spd: 118, exp: 900, gold: 900, drop: 'potion_elixir', bonusDrops: [{ item: 'abyss_crown', chance: 0.5 }, { item: 'dragonscale_armor', chance: 0.35 }] },
 
-  // 6) 발록의 제단 (abyssal_altar) — 1부 보스 발록 (Lv.12, 보스 체력 유지)
-  boss:  { lv: 12, hp: 9000, atk: 175, def: 105, spd: 118, exp: 900, gold: 900, drop: 'potion_elixir', bonusDrops: [{ item: 'abyss_crown', chance: 0.50 }, { item: 'dragonscale_armor', chance: 0.35 }] },
+  // 7) 해변으로 향하는 길 1~3 (coastal_road_1 ~ 3) — Lv.5~10
+  coastal_goblin_archer: { name: '해안 고블린 명궁수', kind: 'goblin_archer', faction: 'goblin', r: 20, pattern: 'ranged_arrow', isBoss: false, lv: 5, hp: 350, atk: 64, def: 18, spd: 108, exp: 108, gold: 63, drop: 'potion_hp', bonusDrops: [] },
+  coastal_goblin_brute: { name: '해안 고블린 돌격병', kind: 'goblin_brute', faction: 'goblin', r: 22, pattern: 'heavy_slam', isBoss: false, lv: 5, hp: 405, atk: 67, def: 21, spd: 104, exp: 113, gold: 68, drop: 'potion_hp', bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.5 }] },
+  coastal_orc_scout: { name: '해안 오크 정찰병', kind: 'elite_orc', faction: 'orc', r: 24, pattern: 'melee', isBoss: false, lv: 6, hp: 540, atk: 77, def: 26, spd: 110, exp: 135, gold: 81, drop: 'potion_hp', bonusDrops: [] },
+  reef_goblin_shaman: { name: '암초 고블린 주술사', kind: 'goblin_shaman', faction: 'goblin', r: 21, pattern: 'shaman_bolt', isBoss: false, lv: 7, hp: 600, atk: 87, def: 30, spd: 105, exp: 158, gold: 95, drop: 'potion_elixir', bonusDrops: [] },
+  coastal_orc_berserker: { name: '해안 오크 광전사', kind: 'orc_berserker', faction: 'orc', r: 24, pattern: 'melee', isBoss: false, lv: 8, hp: 710, atk: 98, def: 36, spd: 118, exp: 185, gold: 113, drop: 'potion_hp', bonusDrops: [{ item: 'gyro_boots', chance: 0.12 }] },
+  coastal_orc_shaman: { name: '해안 오크 흑마술사', kind: 'orc_shaman', faction: 'orc', r: 23, pattern: 'dark_bolt', isBoss: false, lv: 8, hp: 675, atk: 101, def: 35, spd: 104, exp: 194, gold: 117, drop: 'potion_elixir', bonusDrops: [] },
+  deepsea_orc_shield: { name: '심해 오크 강철방패병', kind: 'orc_juggernaut', faction: 'orc', r: 26, pattern: 'heavy_slam', isBoss: false, lv: 9, hp: 850, atk: 111, def: 43, spd: 102, exp: 225, gold: 140, drop: 'potion_hp', bonusDrops: [{ item: 'guardian_plate', chance: 0.15 }] },
+  wave_orc_berserker: { name: '파도학살 오크 광전사', kind: 'orc_berserker', faction: 'orc', r: 25, pattern: 'melee', isBoss: false, lv: 10, hp: 920, atk: 114, def: 47, spd: 120, exp: 252, gold: 158, drop: 'potion_hp', bonusDrops: [{ item: 'iron_blade', chance: 0.15 }] },
+  deepsea_orc_shaman: { name: '심해 오크 대주술사', kind: 'orc_shaman', faction: 'orc', r: 24, pattern: 'dark_bolt', isBoss: false, lv: 10, hp: 880, atk: 116, def: 46, spd: 106, exp: 261, gold: 167, drop: 'potion_elixir', bonusDrops: [] },
 
-  // 7) 해변으로 향하는 길 1~3 (coastal_road_1 ~ 3) (Lv.5~10)
-  m_cr1_1: { lv: 5, hp: 350, atk: 64, def: 18, spd: 108, exp: 108, gold: 63,  drop: 'potion_hp',     bonusDrops: [] },
-  m_cr1_2: { lv: 5, hp: 405, atk: 67, def: 21, spd: 104, exp: 113, gold: 68,  drop: 'potion_hp',     bonusDrops: [{ item: 'broken_goblin_weapon', chance: 0.50 }] },
-  m_cr1_3: { lv: 6, hp: 540, atk: 77, def: 26, spd: 110, exp: 135, gold: 81,  drop: 'potion_hp',     bonusDrops: [] },
+  // 8) 플라워 아일랜드 : 화단길 01~02 (flower_island_1 ~ 2) — Lv.13~15
+  pirate_raider: { name: '해적 갑판 칼잡이', kind: 'pirate_raider', faction: 'pirate', r: 22, pattern: 'melee', isBoss: false, lv: 13, hp: 1195, atk: 152, def: 61, spd: 112, exp: 350, gold: 210, drop: 'potion_hp', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.1 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  pirate_gunner: { name: '해적 단총 저격수', kind: 'pirate_gunner', faction: 'pirate', r: 21, pattern: 'ranged_arrow', isBoss: false, lv: 13, hp: 1135, atk: 155, def: 58, spd: 106, exp: 360, gold: 220, drop: 'potion_hp', bonusDrops: [{ item: 'pirate_compass', chance: 0.1 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  pirate_brawler: { name: '해적 닻 분쇄병', kind: 'pirate_brawler', faction: 'pirate', r: 24, pattern: 'heavy_slam', isBoss: false, lv: 14, hp: 1400, atk: 163, def: 70, spd: 102, exp: 391, gold: 240, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.1 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  pirate_duelist: { name: '해적 쌍검 돌격병', kind: 'pirate_duelist', faction: 'pirate', r: 22, pattern: 'melee', isBoss: false, lv: 14, hp: 1300, atk: 159, def: 65, spd: 118, exp: 402, gold: 245, drop: 'potion_hp', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.1 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  pirate_bomber: { name: '해적 화약 투척수', kind: 'pirate_bomber', faction: 'pirate', r: 22, pattern: 'shaman_bolt', isBoss: false, lv: 15, hp: 1415, atk: 174, def: 70, spd: 106, exp: 443, gold: 270, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_compass', chance: 0.1 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
 
-  m_cr2_1: { lv: 7, hp: 600, atk: 87, def: 30, spd: 105, exp: 158, gold: 95,  drop: 'potion_elixir', bonusDrops: [] },
-  m_cr2_2: { lv: 8, hp: 710, atk: 98, def: 36, spd: 118, exp: 185, gold: 113, drop: 'potion_hp',     bonusDrops: [{ item: 'gyro_boots', chance: 0.12 }] },
-  m_cr2_3: { lv: 8, hp: 675, atk: 101, def: 35, spd: 104, exp: 194, gold: 117, drop: 'potion_elixir', bonusDrops: [] },
+  // 9) 비어 케이브 : 맥주 냄새가 나는 동굴 통로 01~03 (beer_cave_1 ~ 3) — Lv.16~18
+  viking_axeman: { name: '바이킹 도끼보병', kind: 'viking_axeman', faction: 'viking', r: 24, pattern: 'melee', isBoss: false, lv: 16, hp: 1765, atk: 188, def: 82, spd: 110, exp: 494, gold: 300, drop: 'potion_hp', bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  viking_thrower: { name: '바이킹 맥주통 투척병', kind: 'viking_thrower', faction: 'viking', r: 23, pattern: 'ranged_arrow', isBoss: false, lv: 16, hp: 1690, atk: 192, def: 80, spd: 106, exp: 505, gold: 310, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  viking_shieldbearer: { name: '바이킹 강철방패병', kind: 'viking_shieldbearer', faction: 'viking', r: 26, pattern: 'heavy_slam', isBoss: false, lv: 16, hp: 2015, atk: 186, def: 90, spd: 100, exp: 515, gold: 315, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  viking_berserker: { name: '바이킹 성난 광전사', kind: 'viking_berserker', faction: 'viking', r: 24, pattern: 'melee', isBoss: false, lv: 17, hp: 2050, atk: 192, def: 90, spd: 120, exp: 556, gold: 340, drop: 'potion_hp', bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
+  viking_runepriest: { name: '바이킹 북풍 주술사', kind: 'viking_runepriest', faction: 'viking', r: 23, pattern: 'dark_bolt', isBoss: false, lv: 17, hp: 1945, atk: 196, def: 87, spd: 105, exp: 566, gold: 350, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
 
-  m_cr3_1: { lv: 9, hp: 850, atk: 111, def: 43, spd: 102, exp: 225, gold: 140, drop: 'potion_hp',     bonusDrops: [{ item: 'guardian_plate', chance: 0.15 }] },
-  m_cr3_2: { lv: 10, hp: 920, atk: 119, def: 47, spd: 120, exp: 252, gold: 158, drop: 'potion_hp',     bonusDrops: [{ item: 'iron_blade', chance: 0.15 }] },
-  m_cr3_3: { lv: 10, hp: 880, atk: 122, def: 46, spd: 106, exp: 261, gold: 167, drop: 'potion_elixir', bonusDrops: [] },
+  // 10) 에리크의 방 (erik_room) — 보스 붉은 바이킹 전사 에리크 (Lv.19)
+  boss_erik: { name: '붉은 바이킹 전사 에리크', kind: 'boss_erik', faction: 'viking', bossType: 'erik', r: 38, pattern: 'erik_axe_throw', isBoss: true, enraged: false, patIdx: 0, patternCooldown: 7, lv: 19, hp: 28000, atk: 246, def: 155, spd: 122, exp: 1854, gold: 1600, drop: 'potion_elixir', bonusDrops: [{ item: 'erik_red_leather_armor', chance: 0.1 }, { item: 'erik_red_beard', chance: 0.3 }] },
 
-  // ===========================================================================
-  // [2부 신규 구역 몬스터 스탯] v2.0 '푸른 바다를 감싸는 어둠' (Lv.13 ~ Lv.27)
-  // ===========================================================================
+  // 11) 해적들의 길목 01~02 (pirate_path_1 ~ 2) — Lv.19~21
+  black_robe_assassin: { name: '검은 로브의 단검자객', kind: 'black_robe_assassin', faction: 'shadow_cult', r: 22, pattern: 'melee', isBoss: false, lv: 19, hp: 2570, atk: 204, def: 105, spd: 120, exp: 700, gold: 430, drop: 'potion_hp', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  black_robe_warlock: { name: '검은 로브의 암흑마도사', kind: 'black_robe_warlock', faction: 'shadow_cult', r: 22, pattern: 'dark_bolt', isBoss: false, lv: 19, hp: 2495, atk: 206, def: 102, spd: 106, exp: 716, gold: 440, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  black_robe_enforcer: { name: '검은 로브의 사슬처형자', kind: 'black_robe_enforcer', faction: 'shadow_cult', r: 25, pattern: 'heavy_slam', isBoss: false, lv: 20, hp: 2950, atk: 224, def: 115, spd: 104, exp: 752, gold: 465, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
+  black_robe_marksman: { name: '검은 로브의 그림자사수', kind: 'black_robe_marksman', faction: 'shadow_cult', r: 22, pattern: 'ranged_arrow', isBoss: false, lv: 20, hp: 2720, atk: 222, def: 108, spd: 112, exp: 742, gold: 460, drop: 'potion_hp', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
 
-  // 8) 플라워 아일랜드 : 화단길 01~02 (flower_island_1 ~ 2) (Lv.13~15)
-  //    - 해적 세트 장비(10%), 해적 잡동사니(5%), 메인 9장 중요한 사진(15%, 천장 없음)
-  m_fi1_1: { lv: 13, hp: 1195, atk: 152, def: 61, spd: 112, exp: 350, gold: 210, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi1_2: { lv: 13, hp: 1135, atk: 155, def: 58, spd: 106, exp: 360, gold: 220, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi1_3: { lv: 14, hp: 1400, atk: 163, def: 70, spd: 102, exp: 391, gold: 240, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi1_4: { lv: 14, hp: 1300, atk: 159, def: 65, spd: 118, exp: 402, gold: 245, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
+  // 12) 해적의 대형 선박 내부 01~02 (pirate_ship_1 ~ 2) — Lv.22~24
+  elite_pirate_boatswain: { name: '상급 해적 갑판장', kind: 'elite_pirate_boatswain', faction: 'pirate_elite', r: 24, pattern: 'melee', isBoss: false, lv: 22, hp: 3565, atk: 236, def: 128, spd: 116, exp: 886, gold: 550, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.1 }, { item: 'pirate_junk', chance: 0.1 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  elite_pirate_sharpshooter: { name: '상급 해적 쌍권총사수', kind: 'elite_pirate_sharpshooter', faction: 'pirate_elite', r: 23, pattern: 'ranged_arrow', isBoss: false, lv: 22, hp: 3400, atk: 238, def: 125, spd: 112, exp: 901, gold: 560, drop: 'potion_hp', bonusDrops: [{ item: 'pirate_compass', chance: 0.1 }, { item: 'pirate_junk', chance: 0.1 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  elite_pirate_cannoneer: { name: '상급 해적 중포병', kind: 'elite_pirate_cannoneer', faction: 'pirate_elite', r: 26, pattern: 'heavy_slam', isBoss: false, lv: 23, hp: 4010, atk: 244, def: 138, spd: 106, exp: 958, gold: 600, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.1 }, { item: 'pirate_junk', chance: 0.1 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
+  elite_pirate_royalguard: { name: '세라피리아 친위 검객', kind: 'elite_pirate_royalguard', faction: 'pirate_elite', r: 24, pattern: 'melee', isBoss: false, lv: 23, hp: 3765, atk: 246, def: 131, spd: 124, exp: 973, gold: 610, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.1 }, { item: 'pirate_junk', chance: 0.1 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
 
-  m_fi2_1: { lv: 14, hp: 1280, atk: 161, def: 65, spd: 108, exp: 397, gold: 240, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi2_2: { lv: 15, hp: 1565, atk: 171, def: 75, spd: 104, exp: 433, gold: 265, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi2_3: { lv: 15, hp: 1415, atk: 174, def: 70, spd: 106, exp: 443, gold: 270, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-  m_fi2_4: { lv: 15, hp: 1465, atk: 169, def: 71, spd: 120, exp: 438, gold: 268, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.05 }, { item: 'important_photo', chance: 0.15, questId: 'main_9' }] },
-
-  // 9) 비어 케이브 : 맥주 냄새가 나는 동굴 통로 01~03 (beer_cave_1 ~ 3) (Lv.16~18)
-  //    - 바이킹 세트 장비(5%)
-  m_bc1_1: { lv: 16, hp: 1765, atk: 188, def: 82, spd: 110, exp: 494, gold: 300, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc1_2: { lv: 16, hp: 1690, atk: 192, def: 80, spd: 106, exp: 505, gold: 310, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc1_3: { lv: 16, hp: 2015, atk: 186, def: 90, spd: 100, exp: 515, gold: 315, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-
-  m_bc2_1: { lv: 17, hp: 2050, atk: 205, def: 90, spd: 120, exp: 556, gold: 340, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc2_2: { lv: 17, hp: 1945, atk: 209, def: 87, spd: 105, exp: 566, gold: 350, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc2_3: { lv: 17, hp: 2270, atk: 200, def: 98, spd: 102, exp: 577, gold: 355, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-
-  m_bc3_1: { lv: 18, hp: 2230, atk: 219, def: 96, spd: 112, exp: 618, gold: 380, drop: 'potion_hp',     bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc3_2: { lv: 18, hp: 2125, atk: 223, def: 93, spd: 108, exp: 628, gold: 390, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_horn_ring', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc3_3: { lv: 18, hp: 2485, atk: 232, def: 102, spd: 122, exp: 644, gold: 400, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_battleaxe', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-  m_bc3_4: { lv: 18, hp: 2195, atk: 228, def: 96, spd: 108, exp: 639, gold: 395, drop: 'potion_elixir', bonusDrops: [{ item: 'viking_armor', chance: 0.05 }, { item: 'viking_beard', chance: 0.05 }] },
-
-  // 10) 에리크의 방 (erik_room) — 보스 붉은 바이킹 전사 에리크 (Lv.19, 보스 체력 유지)
-  boss_erik: { lv: 19, hp: 34200, atk: 315, def: 175, spd: 122, exp: 1854, gold: 1600, drop: 'potion_elixir', bonusDrops: [{ item: 'erik_red_leather_armor', chance: 0.10 }, { item: 'erik_red_beard', chance: 0.30 }] },
-
-  // 11) 해적들의 길목 01~02 (pirate_path_1 ~ 2) (Lv.19~21)
-  //     - 수상한 암석(15%)
-  m_pp1_1: { lv: 19, hp: 2570, atk: 234, def: 105, spd: 120, exp: 700, gold: 430, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp1_2: { lv: 19, hp: 2495, atk: 238, def: 102, spd: 106, exp: 716, gold: 440, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp1_3: { lv: 20, hp: 2950, atk: 253, def: 115, spd: 104, exp: 752, gold: 465, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp1_4: { lv: 20, hp: 2720, atk: 246, def: 108, spd: 112, exp: 742, gold: 460, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-
-  m_pp2_1: { lv: 20, hp: 2760, atk: 248, def: 108, spd: 122, exp: 757, gold: 465, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp2_2: { lv: 21, hp: 2990, atk: 262, def: 115, spd: 108, exp: 803, gold: 495, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp2_3: { lv: 21, hp: 3250, atk: 271, def: 121, spd: 106, exp: 819, gold: 510, drop: 'potion_elixir', bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-  m_pp2_4: { lv: 21, hp: 3060, atk: 260, def: 116, spd: 114, exp: 809, gold: 500, drop: 'potion_hp',     bonusDrops: [{ item: 'suspicious_rock', chance: 0.15 }] },
-
-  // 12) 해적의 대형 선박 내부 01~02 (pirate_ship_1 ~ 2) (Lv.22~24)
-  //     - 해적 세트 장비(10%), 해적 잡동사니(10%), 메인 17장 집무실 열쇠(15%, 천장 없음)
-  m_ps1_1: { lv: 22, hp: 3565, atk: 279, def: 128, spd: 116, exp: 886,  gold: 550, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps1_2: { lv: 22, hp: 3400, atk: 283, def: 125, spd: 112, exp: 901,  gold: 560, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps1_3: { lv: 23, hp: 4010, atk: 295, def: 138, spd: 106, exp: 958,  gold: 600, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps1_4: { lv: 23, hp: 3765, atk: 299, def: 131, spd: 124, exp: 973,  gold: 610, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-
-  m_ps2_1: { lv: 23, hp: 3805, atk: 294, def: 134, spd: 118, exp: 963,  gold: 605, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps2_2: { lv: 24, hp: 4010, atk: 308, def: 138, spd: 114, exp: 1020,  gold: 645, drop: 'potion_hp',     bonusDrops: [{ item: 'pirate_compass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps2_3: { lv: 24, hp: 4415, atk: 318, def: 147, spd: 108, exp: 1040, gold: 660, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_coat', chance: 0.10 },    { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-  m_ps2_4: { lv: 24, hp: 4130, atk: 314, def: 141, spd: 126, exp: 1051, gold: 670, drop: 'potion_elixir', bonusDrops: [{ item: 'pirate_cutlass', chance: 0.10 }, { item: 'pirate_junk', chance: 0.10 }, { item: 'office_key', chance: 0.15, questId: 'main_17' }] },
-
-  // 13) vs 해적 여왕 (vs_pirate_queen) — 최종 보스 『해왕』 세라피리아 더 파이럿 (Lv.27, 보스 체력 유지)
-  boss_seraphiria: { lv: 27, hp: 83600, atk: 495, def: 245, spd: 132, exp: 3605, gold: 3200, drop: 'potion_elixir', bonusDrops: [{ item: 'sea_king_sword', chance: 0.10 }, { item: 'seraphiria_emblem', chance: 0.30 }] }
+  // 13) vs 해적 여왕 (vs_pirate_queen) — 최종 보스 『해왕』 세라피리아 더 파이럿 (Lv.27)
+  boss_seraphiria: { name: '해적들의 여왕 『해왕』 세라피리아 더 파이럿', kind: 'boss_seraphiria', faction: 'pirate_elite', bossType: 'seraphiria', r: 40, pattern: 'stealth_ambush', isBoss: true, enraged: false, phase2Triggered: false, stealthed: false, stealthTimer: 0, dashComboLeft: 0, patIdx: 0, patternCooldown: 7, lv: 27, hp: 56000, atk: 348, def: 190, spd: 132, exp: 3605, gold: 3200, drop: 'potion_elixir', bonusDrops: [{ item: 'sea_king_sword', chance: 0.1 }, { item: 'seraphiria_emblem', chance: 0.3 }] }
 };
 
-// 몬스터 스폰 객체에 MONSTER_STAT_TABLE의 스탯(체력·공격력·방어력·드랍률)을 결합하는 헬퍼 함수
+// 구버전 호환용 별칭 (기존 외부 참조가 있을 경우 안전 폴백)
+const MONSTER_STAT_TABLE = {};
+
+// 템플릿 ID로 원형 템플릿 조회 (1·2부 공용 + 테크노리아)
+function getMonsterTemplate(templateId) {
+  if (!templateId) return null;
+  if (typeof MONSTER_TEMPLATES !== 'undefined' && MONSTER_TEMPLATES[templateId]) {
+    return MONSTER_TEMPLATES[templateId];
+  }
+  if (typeof TECHNORIA_MONSTER_TEMPLATES !== 'undefined' && TECHNORIA_MONSTER_TEMPLATES[templateId]) {
+    return TECHNORIA_MONSTER_TEMPLATES[templateId];
+  }
+  return null;
+}
+
+// 몬스터 스폰 객체에 원형 템플릿(Prefab)을 적용하고 개체별 오버라이드(Inspector)를 병합하는 헬퍼 함수
 function applyMonsterStatConfig(spawnObj) {
-  const cfg = (typeof MONSTER_STAT_TABLE !== 'undefined' && MONSTER_STAT_TABLE[spawnObj.id]) || (typeof TECHNORIA_MONSTER_STATS !== 'undefined' && TECHNORIA_MONSTER_STATS[spawnObj.id]) || {};
-  const hpVal = cfg.hp ?? spawnObj.hp ?? 100;
+  const tpl = getMonsterTemplate(spawnObj.template) || {};
+  const legacyCfg =
+    (typeof MONSTER_STAT_TABLE !== 'undefined' && MONSTER_STAT_TABLE[spawnObj.id]) ||
+    (typeof TECHNORIA_MONSTER_STATS !== 'undefined' && TECHNORIA_MONSTER_STATS[spawnObj.id]) ||
+    {};
+  const merged = { ...tpl, ...legacyCfg, ...spawnObj };
+  const hpVal = merged.hp ?? 100;
+  const rawBonusDrops = Array.isArray(spawnObj.bonusDrops)
+    ? spawnObj.bonusDrops
+    : (Array.isArray(legacyCfg.bonusDrops)
+      ? legacyCfg.bonusDrops
+      : (Array.isArray(tpl.bonusDrops) ? tpl.bonusDrops : []));
   return {
-    ...spawnObj,
-    lv: cfg.lv ?? spawnObj.lv ?? 1,
+    ...merged,
+    lv: merged.lv ?? 1,
     hp: hpVal,
-    maxHp: cfg.maxHp ?? hpVal,
-    atk: cfg.atk ?? spawnObj.atk ?? 20,
-    def: cfg.def ?? spawnObj.def ?? 0,
-    spd: cfg.spd ?? spawnObj.spd ?? 100,
-    exp: cfg.exp ?? spawnObj.exp ?? 30,
-    gold: cfg.gold ?? spawnObj.gold ?? 20,
-    element: cfg.element ?? spawnObj.element ?? 'none',
-    elixirChance: cfg.elixirChance ?? spawnObj.elixirChance ?? null,
-    noReward: Boolean(cfg.noReward || spawnObj.noReward),
+    maxHp: merged.maxHp ?? hpVal,
+    atk: merged.atk ?? 20,
+    def: merged.def ?? 0,
+    spd: merged.spd ?? 100,
+    exp: merged.exp ?? 30,
+    gold: merged.gold ?? 20,
+    element: merged.element ?? 'none',
+    elixirChance: merged.elixirChance ?? null,
+    noReward: Boolean(merged.noReward),
     statusEffects: {},
-    drop: cfg.drop ?? spawnObj.drop ?? 'potion_hp',
-    bonusDrops: Array.isArray(cfg.bonusDrops) ? cfg.bonusDrops.map(d => ({ ...d })) : (spawnObj.bonusDrops || [])
+    drop: merged.drop !== undefined ? merged.drop : 'potion_hp',
+    bonusDrops: rawBonusDrops.map(d => ({ ...d }))
   };
 }

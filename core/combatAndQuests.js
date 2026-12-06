@@ -196,7 +196,7 @@ const ZONE_ENTRY_CONDITIONS = {
   pirate_ship_2:       { questId: 'main_16', mode: 'completed',           reqText: '메인 16장 클리어' },
   pirate_queen_office: { questId: 'main_17', mode: 'completed',           reqText: '메인 17장 클리어' },
   vs_pirate_queen:     { questId: 'main_18', mode: 'active_or_completed', reqText: '메인 18장 수락' },
-  minatomachi:               { questId: 'main_20',       mode: 'active_or_completed', reqText: '메인 20장 수락' },
+  minatomachi:               { questId: 'main_20',       mode: 'active_or_completed', reqText: '메인 20장 진행 중 세이렌과 대화' },
   technoria_base_camp:       { questId: 'technoria_1',   mode: 'active_or_completed', reqText: '테크노리아 01장 수락' },
   technoria_ruins_road:      { questId: 'technoria_2',   mode: 'active_or_completed', reqText: '테크노리아 02장 수락' },
   technoria_ruins_entrance:  { questId: 'technoria_3',   mode: 'active_or_completed', reqText: '테크노리아 03장 수락' },
@@ -237,12 +237,14 @@ function isZoneEntryAllowed(targetZoneId) {
     if (q5.status === 'completed') return true;
     return q5.status === 'active' && (state.storyFlags && (state.storyFlags.t5Step || 0) >= 1);
   }
+  if (targetZoneId === 'minatomachi') {
+    const q20 = getQuestState('main_20');
+    if (q20 && q20.status === 'completed') return true;
+    return Boolean(q20 && q20.status === 'active' && state.storyFlags && state.storyFlags.minatomachiSeirenTalked);
+  }
   const rule = ZONE_ENTRY_CONDITIONS[targetZoneId];
   if (!rule) return true;
   if (isQuestConditionSatisfied(rule.questId, rule.mode)) return true;
-  if (Array.isArray(state.unlockedSailing) && state.unlockedSailing.includes(targetZoneId)) {
-    return true;
-  }
   return false;
 }
 
@@ -1017,10 +1019,8 @@ function acceptQuestFromNpc(q, npcName, npcObj = null) {
   if (q.id === 'main_18') {
     addLog('🔓 [결전 지역 해금] 해적 여왕의 집무실 동쪽 포털을 통해 "⚔️ vs 해적 여왕" 결전장에 입장할 수 있습니다!');
   }
-  if (q.id === 'main_20' && !state.unlockedSailing.includes('minatomachi')) {
-    state.unlockedSailing.push('minatomachi');
-    state.storyFlags.minatomachiUnlocked = true;
-    addLog('⛵ [신규 대륙 항해 해금] 세이렌의 섬 항해 목록에 "⛩️ 타이리쿠쇼토노 오자토 「미나토마치」"가 추가되었습니다!');
+  if (q.id === 'main_20') {
+    addLog('⛵ [항해 안내] 오션블루 타운의 항해사 세이렌에게 말을 걸면 "⛩️ 타이리쿠쇼토노 오자토 「미나토마치」" 항로가 해금됩니다!');
   }
 
   soundFX.play('levelup');
@@ -1606,6 +1606,19 @@ function handleWorldInteraction() {
         return qs.status === 'active' && q.midNpcId === npc.id && (q.midDialogLines || q.midDialog);
       });
       if (midQuest) {
+        if (midQuest.id === 'main_20' && npc.id === 'navigator_seiren') {
+          if (!state.storyFlags) state.storyFlags = {};
+          state.storyFlags.minatomachiSeirenTalked = true;
+          state.storyFlags.minatomachiUnlocked = true;
+          if (!Array.isArray(state.unlockedSailing)) state.unlockedSailing = ['oceanblue_town'];
+          if (!state.unlockedSailing.includes('minatomachi')) {
+            state.unlockedSailing.push('minatomachi');
+            addLog('⛵ [신규 대륙 항해 해금] 세이렌의 섬 항해 목록에 "⛩️ 타이리쿠쇼토노 오자토 「미나토마치」"가 추가되었습니다!');
+          }
+          if (typeof savePlayerProgress === 'function') {
+            savePlayerProgress('미나토마치 항로 해금');
+          }
+        }
         const midLines = Array.isArray(midQuest.midDialogLines) && midQuest.midDialogLines.length > 0
           ? midQuest.midDialogLines
           : midQuest.midDialog;
