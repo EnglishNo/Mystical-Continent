@@ -45,6 +45,7 @@
   let touchIdleLevel = 0;
   let touchActiveFrames = 0;
   let touchPressed = false;
+  let prevMinigameTouch = false;
   let touchDownAt = 0;
   let touchLongFired = false;
   let lastTouchFireMs = 0;
@@ -797,6 +798,7 @@
     touchIdleLevel = 0;
     touchActiveFrames = 0;
     touchPressed = false;
+    prevMinigameTouch = false;
     touchDownAt = 0;
     touchLongFired = false;
     lastTouchFireMs = 0;
@@ -909,22 +911,27 @@
     }
   }
 
-  function handleTouchSensor(rawTouchVal, now) {
+  function readCalibratedTouchActive(rawTouchVal) {
     const rawT = Number(rawTouchVal) ? 1 : 0;
-
     if (touchCalibCount < TOUCH_CALIB_FRAMES) {
       touchCalibCount += 1;
       touchCalibSum += rawT;
       if (touchCalibCount === TOUCH_CALIB_FRAMES) {
         touchIdleLevel = touchCalibSum >= Math.ceil(TOUCH_CALIB_FRAMES / 2) ? 1 : 0;
       }
+      return null;
+    }
+    return rawT !== touchIdleLevel;
+  }
+
+  function handleTouchSensor(rawTouchVal, now) {
+    const isTouchActive = readCalibratedTouchActive(rawTouchVal);
+    if (isTouchActive === null) {
       touchActiveFrames = 0;
       touchPressed = false;
       touchLongFired = false;
       return;
     }
-
-    const isTouchActive = rawT !== touchIdleLevel;
     if (isTouchActive) {
       touchActiveFrames += 1;
       if (!touchPressed && touchActiveFrames >= TOUCH_DEBOUNCE_FRAMES) {
@@ -998,10 +1005,14 @@
     if (typeof isMinigameActive === 'function' && isMinigameActive() && typeof handleMinigameEsp32Input === 'function') {
       const bA = Number(d.a) ? 1 : 0;
       const bB = Number(d.b) ? 1 : 0;
-      handleMinigameEsp32Input(d, moveX, moveY, bA, bA === 1 && prev.a === 0, bB === 1 && prev.b === 0);
-      prev.a = bA; prev.b = bB;
+      const calibratedTouch = readCalibratedTouchActive(d.t);
+      const touchNow = calibratedTouch === true;
+      const touchEdge = touchNow && !prevMinigameTouch;
+      handleMinigameEsp32Input(d, moveX, moveY, bA, bA === 1 && prev.a === 0, bB === 1 && prev.b === 0, touchNow, touchEdge);
+      prev.a = bA; prev.b = bB; prevMinigameTouch = touchNow;
       return;
     }
+    prevMinigameTouch = false;
 
     if (isUiCursorMode) {
       setVirtualCursorVisible(true);

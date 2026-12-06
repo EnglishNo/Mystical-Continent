@@ -61,10 +61,10 @@ function initMinigameData(type) {
     return { cols: 20, rows: 14, snake, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 }, fruit: { x: 15, y: 7 }, score: 0, goal: 10, stepAcc: 0 };
   }
   if (type === 'pencil') {
-    return { timeLeft: 10.0, playerScore: 0, aiScore: 0, aiRate: 4.8, prevTouch: false };
+    return { timeLeft: 10.0, playerScore: 0, aiScore: 0, aiRate: 4.8, prevTouch: false, prevEspTouch: false };
   }
   if (type === 'homerun') {
-    return { triesLeft: 3, holding: false, gauge: 0, gaugeDir: 1, bestPlayer: 0, aiBest: 118, lastHit: 0, ballAnim: 0, prevTouch: false };
+    return { triesLeft: 3, holding: false, gauge: 0, gaugeDir: 1, bestPlayer: 0, aiBest: 118, lastHit: 0, ballAnim: 0, prevTouch: false, prevEspTouch: false };
   }
   if (type === 'cocktail') {
     return { timeLeft: 10.0, playerShakes: 0, aiShakes: 0, aiRate: 6.4, lastKey: null, shakeCool: 0, tilt: 0 };
@@ -312,7 +312,7 @@ function updateMinigameLogic(dt) {
       }
     }
   } else if (mgState.type === 'pencil') {
-    const touchNow = Boolean(sens.touchT3);
+    const touchNow = Boolean(sens.touchT0 || sens.touchT3);
     if (touchNow && !d.prevTouch) d.playerScore += 1;
     d.prevTouch = touchNow;
     d.timeLeft = Math.max(0, d.timeLeft - dt);
@@ -322,7 +322,7 @@ function updateMinigameLogic(dt) {
       finishMinigame(pVal > aVal, pVal > aVal ? `🎉 승리! 플레이어 ${pVal}mm vs AI ${aVal}mm` : `💥 패배! 플레이어 ${pVal}mm vs AI ${aVal}mm`);
     }
   } else if (mgState.type === 'homerun') {
-    const touchNow = Boolean(sens.touchT3);
+    const touchNow = Boolean(sens.touchT0 || sens.touchT3);
     if (touchNow && !d.prevTouch) d.holding = true;
     if (!touchNow && d.prevTouch && d.holding) releaseHomerunSwing();
     d.prevTouch = touchNow;
@@ -500,7 +500,7 @@ function isMinigameActive() {
   return Boolean(mgState && mgState.active);
 }
 
-function handleMinigameEsp32Input(d, moveX, moveY, btnA, btnAEdge, btnBEdge) {
+function handleMinigameEsp32Input(d, moveX, moveY, btnA, btnAEdge, btnBEdge, touchActive = false, touchEdge = false) {
   if (!mgState.active) return;
   if (btnBEdge) {
     closeMinigame(false);
@@ -508,7 +508,7 @@ function handleMinigameEsp32Input(d, moveX, moveY, btnA, btnAEdge, btnBEdge) {
   }
   const data = mgState.data;
   if (mgState.phase === 'done') {
-    if (btnAEdge) closeMinigame(mgState.won);
+    if (btnAEdge || touchEdge) closeMinigame(mgState.won);
     return;
   }
   if (mgState.phase !== 'playing') return;
@@ -522,10 +522,15 @@ function handleMinigameEsp32Input(d, moveX, moveY, btnA, btnAEdge, btnBEdge) {
       else if (moveY > 0 && data.dir.y !== -1) data.nextDir = { x: 0, y: 1 };
     }
   } else if (mgState.type === 'pencil') {
-    if (btnAEdge) data.playerScore += 1;
+    // 터치 센서(파이어볼/아케인 노바) 연타 전용
+    if (touchEdge) data.playerScore += 1;
+    data.prevEspTouch = Boolean(touchActive);
   } else if (mgState.type === 'homerun') {
-    if (btnA === 1) data.holding = true;
-    else if (data.holding) releaseHomerunSwing();
+    // 터치 센서(파이어볼/아케인 노바) 홀드 & 릴리즈 전용 (에지 감지로 키보드/마우스 입력 간섭 방지)
+    const tNow = Boolean(touchActive);
+    if (tNow && !data.prevEspTouch) data.holding = true;
+    if (!tNow && data.prevEspTouch && data.holding) releaseHomerunSwing();
+    data.prevEspTouch = tNow;
   } else if (mgState.type === 'cocktail') {
     const ax = Number(d && (d.ax !== undefined ? d.ax : moveX)) || 0;
     if (ax < -0.5) registerCocktailKey('L');
